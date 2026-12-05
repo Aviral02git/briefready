@@ -1,0 +1,78 @@
+import { locateQuote, overlaps } from "./quote";
+import type { Category, Item, Label, Priority } from "./types";
+
+const CATEGORIES: Category[] = [
+  "deliverable", "feature", "scope", "constraint", "technology", "timeline", "budget", "responsibility",
+  "audience", "content", "design", "acceptance", "revisions", "hosting", "payment", "quality", "other",
+];
+
+export interface RawAiItem {
+  label?: unknown;
+  category?: unknown;
+  title?: unknown;
+  quote?: unknown;
+  note?: unknown;
+  question?: unknown;
+  priority?: unknown;
+}
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+/**
+ * Turns raw model output into items. The model is only trusted for what the text proves:
+ * a confirmed or unclear item needs a quote that is found in the pasted request. Anything
+ * else is dropped here. "Missing" items need no quote because they describe an absence.
+ */
+export function verifyAiItems(text: string, raw: RawAiItem[], existing: Item[]): { items: Item[]; dropped: number } {
+  const out: Item[] = [];
+  let dropped = 0;
+  let n = 0;
+  for (const r of raw.slice(0, 40)) {
+    const label = str(r.label, 12).toLowerCase() as Label;
+    const title = str(r.title, 90);
+    const note = str(r.note, 240);
+    const catRaw = str(r.category, 20).toLowerCase() as Category;
+    const category: Category = CATEGORIES.includes(catRaw) ? catRaw : "other";
+    const pr = Number(r.priority);
+    const priority: Priority = pr === 1 || pr === 2 || pr === 3 ? (pr as Priority) : 2;
+    if (!title || !["confirmed", "unclear", "missing"].includes(label)) {
+      dropped++;
+      continue;
+    }
+    if (label === "missing") {
+      const question = str(r.question, 300);
+      if (!question) {
+        dropped++;
+        continue;
+      }
+      // Skip if this topic is already covered by a confirmed item or an existing open item.
+      const covered = existing.some((i) => i.category === category && category !== "other");
+      if (covered) continue;
+      out.push({
+        id: `a${++n}`, label, category, title, note: note || "Not covered by the request.", question, priority, source: "ai",
+      });
+      continue;
+    }
+    const quote = str(r.quote, 220);
+    const loc = quote ? locateQuote(text, quote) : null;
+    if (!loc) {
+      // No verifiable evidence: a model guess must never appear as a fact, so it is dropped.
+      dropped++;
+      continue;
+    }
+    const clash = [...existing, ...out].some(
+      (i) => i.start !== undefined && i.end !== undefined && i.label === label && overlaps(loc.start, loc.end, i.start, i.end),
+    );
+    if (clash) continue;
+    const item: Item = {
+      id: `a${++n}`, label, category, title, quote: loc.quote, start: loc.start, end: loc.end,
+      note: note || (label === "confirmed" ? "Stated in the request." : "Wording is open to interpretation."),
+      priority, source: "ai",
+    };
+    if (label === "unclear") {
+      item.question = str(r.question, 300) || `You wrote "${loc.quote}". What exactly do you mean?`;
+    }
+    out.push(item);
+  }
+  return { items: out, dropped };
+}

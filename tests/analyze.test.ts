@@ -103,3 +103,39 @@ describe("questions", () => {
     expect(msg).toMatch(/1\. /);
   });
 });
+
+import { verifyAiItems } from "../lib/merge";
+
+describe("model output is verified before it is shown", () => {
+  const text = "Build a modern website quickly for my dental clinic";
+  it("keeps confirmed and unclear items whose quote is in the request", () => {
+    const { items, dropped } = verifyAiItems(
+      text,
+      [
+        { label: "confirmed", category: "audience", title: "Dental clinic", quote: "for my dental clinic", note: "x" },
+        { label: "unclear", category: "design", title: "Modern", quote: "MODERN", question: "What does modern mean?" },
+      ],
+      [],
+    );
+    expect(dropped).toBe(0);
+    expect(items.map((i) => i.quote)).toEqual(["for my dental clinic", "modern"]);
+  });
+  it("drops a confirmed item whose quote is invented", () => {
+    const { items, dropped } = verifyAiItems(
+      text,
+      [{ label: "confirmed", category: "budget", title: "Budget 50k", quote: "budget of 50k", note: "x" }],
+      [],
+    );
+    expect(items).toHaveLength(0);
+    expect(dropped).toBe(1);
+  });
+  it("drops a confirmed item with no quote at all", () => {
+    expect(verifyAiItems(text, [{ label: "confirmed", category: "timeline", title: "Deadline Friday" }], []).items).toHaveLength(0);
+  });
+  it("accepts missing items without a quote but requires a question", () => {
+    const ok = verifyAiItems(text, [{ label: "missing", category: "other", title: "Languages", question: "Which languages?" }], []);
+    const bad = verifyAiItems(text, [{ label: "missing", category: "other", title: "Languages" }], []);
+    expect(ok.items).toHaveLength(1);
+    expect(bad.items).toHaveLength(0);
+  });
+});
