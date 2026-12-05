@@ -13,7 +13,7 @@ export function BriefEditor({ sections, onChange }: { sections: BriefSection[]; 
             <label htmlFor={`brief-${s.key}`} className="mb-1 flex items-center gap-2 text-sm font-semibold text-slate-800">
               {s.title}
               {tbc && s.key !== "request" && s.key !== "open" && (
-                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-800">has To be confirmed</span>
+                <span className="rounded-full bg-orange-600/10 px-2 py-0.5 text-[11px] font-medium text-orange-700">has To be confirmed</span>
               )}
             </label>
             <AutoTextarea
@@ -44,7 +44,7 @@ export function ChecklistEditor({ list, onChange }: { list: ChecklistEntry[]; on
               checked={c.done}
               onChange={(e) => set(c.id, { done: e.target.checked })}
               aria-label={`Done: ${c.text}`}
-              className="mt-2.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="mt-2.5 h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500"
             />
             <AutoTextarea
               value={c.text}
@@ -55,7 +55,7 @@ export function ChecklistEditor({ list, onChange }: { list: ChecklistEntry[]; on
             />
             <span
               className={`mt-2 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                c.status === "confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+                c.status === "confirmed" ? "bg-[#f3e6d6]/10 text-[#f3e6d6]" : "bg-orange-600/10 text-orange-700"
               }`}
             >
               {c.status === "confirmed" ? "Confirmed" : "To be confirmed"}
@@ -64,7 +64,7 @@ export function ChecklistEditor({ list, onChange }: { list: ChecklistEntry[]; on
               type="button"
               aria-label={`Delete: ${c.text}`}
               onClick={() => onChange(list.filter((x) => x.id !== c.id))}
-              className="mt-1.5 rounded px-1.5 text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="mt-1.5 rounded px-1.5 text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               ×
             </button>
@@ -99,7 +99,7 @@ export function QuestionEditor({ list, onChange }: { list: QuestionEntry[]; onCh
               value={q.priority}
               onChange={(e) => set(q.id, { priority: Number(e.target.value) as Priority })}
               aria-label={`Priority of question ${idx + 1}`}
-              className="mt-1.5 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              className="mt-1.5 rounded-lg border border-slate-300 bg-[#17110b] px-2 py-1.5 text-xs text-slate-700 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
             >
               {([1, 2, 3] as Priority[]).map((p) => (
                 <option key={p} value={p}>
@@ -139,7 +139,7 @@ export function QuestionEditor({ list, onChange }: { list: QuestionEntry[]; onCh
               type="button"
               aria-label={`Delete question ${idx + 1}`}
               onClick={() => onChange(list.filter((x) => x.id !== q.id))}
-              className="mt-1.5 rounded px-1.5 text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="mt-1.5 rounded px-1.5 text-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
             >
               ×
             </button>
