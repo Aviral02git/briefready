@@ -9,6 +9,12 @@ export const metadata: Metadata = {
   title: "BriefReady: turn a vague project request into a clear brief",
   description:
     "Paste a project request. See what is confirmed, what is unclear and what is missing, then edit and copy the brief, checklist and client questions.",
+  openGraph: {
+    title: "BriefReady: turn a vague project request into a clear brief",
+    description:
+      "Paste a project request. See what is confirmed, unclear and missing, with the client's own words quoted. Edit and copy the brief, checklist and client questions.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

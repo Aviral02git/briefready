@@ -1,8 +1,10 @@
 # BriefReady
 
+[![CI](https://github.com/Aviral02git/briefready/actions/workflows/ci.yml/badge.svg)](https://github.com/Aviral02git/briefready/actions/workflows/ci.yml)
+
 Paste a vague project request and get a draft brief you can edit and send.
 
-BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send.
+BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send. A **brief readiness** score at the top of the review shows the share of points that need no follow-up, with a chip per decision area (deadline, budget, design, hosting, payment terms, ...) that is settled or still open.
 
 Live app: https://briefready.onrender.com
 
@@ -14,7 +16,7 @@ Example input: `Build a modern website quickly`
 
 ## How it works
 
-1. **Rule engine** (`lib/analyze.ts`, `lib/lexicon.ts`). Runs in the browser, so the review appears instantly and works without any server call. It reads deliverables, features, counts, dates, budgets, technology, responsibilities and constraints, flags vague wording from a lexicon, and checks a list of decisions every project needs (scope, deadline, budget, content owner, definition of done, platform, design direction, revisions, hosting, payment terms). Some decisions depend on the type of work, for example a mobile app needs iOS or Android, a logo needs concepts and file formats.
+1. **Rule engine** (`lib/analyze.ts`, `lib/lexicon.ts`). Runs in the browser, so the review appears instantly and works without any server call. It reads deliverables, features, counts, dates, budgets, technology, responsibilities, constraints, and contact details or links shared in the request, flags vague wording from a lexicon, and checks a list of decisions every project needs (scope, deadline, budget, content owner, definition of done, platform, design direction, revisions, hosting, payment terms). Some decisions depend on the type of work, for example a mobile app needs iOS or Android, a logo needs concepts and file formats.
 2. **Language model pass** (`lib/ai.ts`, `app/api/analyze/route.ts`). Optional. An open-weight model (gpt-oss-120b, with Qwen as a fallback) on Groq re-reads the request and proposes more points. `lib/merge.ts` verifies the output: a confirmed or unclear point is kept only if its quote is found in the pasted text (case and spacing ignored). Anything else is dropped. The model can add an absence ("missing") but can never state a fact the text does not contain. If the key is missing, the call fails or times out, the app keeps the rule-based review.
 3. **Outputs** (`lib/derive.ts`). The brief, checklist and questions are generated from the final list of points. Related questions are merged (a vague "ASAP" and a missing deadline become one question), and low priority questions are grouped into one line so the list stays short.
 

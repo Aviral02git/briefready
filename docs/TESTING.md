@@ -1,6 +1,6 @@
 # Testing
 
-`npm test` runs 36 automated tests (`tests/analyze.test.ts`):
+`npm test` runs 45 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`):
 
 - the example from the problem statement ("Build a modern website quickly") gives the expected result
 - details stated in a request (budget, date, count, technology, who does what) are confirmed, and are not reported as missing
@@ -8,6 +8,8 @@
 - model output is verified: invented or missing quotes are dropped, absent-decision items need a question, vague wording cannot be confirmed
 - for every example request, every confirmed and unclear point quotes the original exactly
 - 300 random requests never throw and keep every quote verifiable; empty, whitespace and very long input are handled
+- readiness is the share of points that need no follow-up; decision areas are settled only when every point in them is confirmed
+- emails, phone numbers and links shared in the request are confirmed with quotes; budgets and dates are never read as phone numbers
 
 ## Example requests (`npx tsx tests/eval.ts`)
 

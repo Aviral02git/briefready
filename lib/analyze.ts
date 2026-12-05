@@ -276,6 +276,21 @@ export function analyze(rawText: string): Item[] {
     }
   }
 
+  // ---- Contact details and links shared in the request.
+  for (const h of matches(text, /[\w.+-]+@[\w-]+\.[\w.]{2,}/g)) {
+    c.add("confirmed", "other", `Email shared: ${h.quote}`, "A contact email appears in the request.", { hit: h, priority: 3 });
+  }
+  for (const h of matches(text, /\+?\d[\d\s()-]{8,16}\d/g)) {
+    const digits = h.quote.replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 13) continue;
+    if (c.overlapsAny(h, (i) => i.label === "unclear" || i.category === "budget" || i.category === "timeline")) continue;
+    c.add("confirmed", "other", `Phone shared: ${h.quote.trim()}`, "A phone number appears in the request.", { hit: h, priority: 3 });
+  }
+  for (const h of matches(text, /https?:\/\/[^\s)"]+|\bwww\.[\w-]+\.[a-z]{2,}[^\s)"]*/gi)) {
+    if (c.overlapsAny(h, (i) => i.label === "unclear")) continue;
+    c.add("confirmed", "other", `Link shared: ${h.quote}`, "A link appears in the request.", { hit: h, priority: 3 });
+  }
+
   // ---- Audience / business context.
   const audiencePatterns: RegExp[] = [
     /\bfor\s+(?:my|our|a|an|the)\s+(?:[a-z]+\s+){0,2}(?:business|company|startup|restaurant|shop|store|brand|clinic|school|college|gym|agency|ngo|salon|caf[eé]|hotel|firm|studio|shopfront|bakery|boutique|bar|pub|spa|practice|consultancy|institute|academy|foundation|nonprofit|shop|class(?:es)?|course|event|wedding|podcast|channel|community)\b/gi,

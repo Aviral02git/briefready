@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { analyze } from "@/lib/analyze";
 import { briefMarkdown, checklistText, deriveOutputs, fullMarkdown, questionsMessage } from "@/lib/derive";
+import { coverage, readiness } from "@/lib/score";
 import { EXAMPLES } from "@/lib/examples";
 import type { Item, Outputs } from "@/lib/types";
 import { BriefEditor, ChecklistEditor, QuestionEditor } from "./Editors";
@@ -163,6 +164,8 @@ export default function BriefReadyApp() {
     unclear: items.filter((i) => i.label === "unclear").length,
     missing: items.filter((i) => i.label === "missing").length,
   };
+  const score = readiness(items);
+  const areas = coverage(items);
 
   const doCopy = async (label: string, value: string) => say((await copyText(value)) ? `${label} copied` : "Copy failed. Select the text and copy it manually.");
 
@@ -244,7 +247,9 @@ export default function BriefReadyApp() {
               <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
               Add an AI reading pass
             </label>
-            <span className="text-xs text-slate-500">{text.length}/{MAX}</span>
+            <span className="text-xs text-slate-500">
+              {text.length}/{MAX} · Ctrl+Enter to review
+            </span>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Try an example</span>
@@ -277,6 +282,33 @@ export default function BriefReadyApp() {
                 </span>
               }
             >
+              <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-sm font-medium text-slate-900">
+                    Brief readiness: <span className="text-lg font-bold text-indigo-700">{score.percent}%</span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {score.settled} of {score.total} points need no follow-up
+                  </p>
+                </div>
+                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={score.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Brief readiness">
+                  <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${score.percent}%` }} />
+                </div>
+                {areas.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {areas.map((a) => (
+                      <span
+                        key={a.key}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${
+                          a.status === "settled" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200"
+                        }`}
+                      >
+                        {a.status === "settled" ? "\u2713" : "\u2022"} {a.label}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="mb-4">
                 <div className="mb-1 flex items-center gap-3 text-xs text-slate-500">
                   <span>
