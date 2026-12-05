@@ -1,6 +1,6 @@
 # Testing
 
-`npm test` runs 71 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`):
+`npm test` runs 78 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`):
 
 - the example from the problem statement ("Build a modern website quickly") gives the expected result
 - details stated in a request (budget, date, count, technology, who does what) are confirmed, and are not reported as missing
@@ -13,6 +13,7 @@
 - quotes still verify when the model substitutes curly quotes, em dashes or ellipses; the returned quote is always the original slice
 - references to outside context ("as discussed", "same as last time") are flagged unclear; comparisons without a baseline ("faster than it is now") are too
 - a redesign request with no link raises "Current version not shared"; a request with no exclusions raises "No exclusions stated"
+- 45+ behavioural tests include a Hinglish suite (urgency, price feelings, quality words, open-ended lists, relative timing, budget ranges, "ek app")
 - 13 hostile inputs (emoji, HTML injection, markdown, all-caps, Hinglish, blank, digit soup, repeated text, code paste) never throw, keep every quote verifiable and still derive outputs
 
 ## Example requests (`npx tsx tests/eval.ts`)

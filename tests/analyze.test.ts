@@ -184,3 +184,49 @@ describe("robustness", () => {
     expect(Date.now() - t0).toBeLessThan(1500);
   });
 });
+
+describe("Hinglish (romanized Hindi-English) requests", () => {
+  const bakery =
+    "Mujhe ek website chahiye apne bakery ke liye. Thodi modern si honi chahiye aur jaldi ban jaye. Budget zyada nahi hai, around 15000-20000 rupees tak. WhatsApp pe order aane chahiye aur cakes ki photos bhi daalni hain. Site fast chalni chahiye mobile pe.";
+  it("flags Hinglish urgency and price feelings as unclear with verified quotes", () => {
+    const unclear = find(bakery, "unclear");
+    const quotes = unclear.map((i) => i.quote!.toLowerCase());
+    expect(quotes).toEqual(expect.arrayContaining(["jaldi", "budget zyada nahi", "fast"]));
+    for (const i of unclear) expect(isVerifiedQuote(bakery, i.quote!)).toBe(true);
+  });
+  it("confirms the budget range, WhatsApp and mobile layout", () => {
+    const confirmed = find(bakery, "confirmed");
+    expect(confirmed.some((i) => i.quote === "15000-20000 rupees")).toBe(true);
+    expect(confirmed.some((i) => i.title === "Chat or messaging")).toBe(true);
+    expect(confirmed.some((i) => i.title === "Mobile friendly layout")).toBe(true);
+  });
+  it("keeps the deadline missing even when jaldi is said", () => {
+    expect(find(bakery, "missing", "timeline").some((i) => i.title === "No deadline")).toBe(true);
+  });
+  const gym =
+    "Hi, hame gym ke liye ek app banwana hai. Simple sa ho, members login kar sakein aur classes ki booking ho sake. Design ekdum classy lage, wagera wagera. Online payment bhi hona chahiye. Deadline thodi jaldi hai, next month tak ho jaye to best rahega.";
+  it("treats 'ek app' as a mobile app deliverable and flags wagera as open-ended", () => {
+    const confirmed = find(gym, "confirmed");
+    expect(confirmed.some((i) => i.category === "deliverable" && /app/i.test(i.title))).toBe(true);
+    expect(find(gym, "unclear").map((i) => i.quote!.toLowerCase())).toEqual(
+      expect.arrayContaining(["wagera", "jaldi hai"]),
+    );
+  });
+  it("flags Hinglish quality words next to design nouns", () => {
+    const text = "Design bilkul acchi si honi chahiye, badhiya lage.";
+    const unclear = find(text, "unclear");
+    expect(unclear.map((i) => i.quote!.toLowerCase())).toEqual(
+      expect.arrayContaining(["acchi si", "badhiya"]),
+    );
+  });
+  it("reads Hinglish relative timing as relative, not a fixed date", () => {
+    const text = "Agle mahine tak chahiye, is hafte start karo.";
+    const timeline = find(text, "confirmed", "timeline");
+    expect(timeline.length).toBeGreaterThanOrEqual(1);
+    expect(timeline.every((i) => /relative/i.test(i.note))).toBe(true);
+  });
+  it("reads 'se' budget ranges in Hinglish", () => {
+    const text = "Budget 5000 se 8000 rupay tak hai.";
+    expect(find(text, "confirmed", "budget").some((i) => /5000/.test(i.quote!))).toBe(true);
+  });
+});

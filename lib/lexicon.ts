@@ -91,7 +91,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     priority: 3,
   },
   {
-    re: /\b(?:etc\.?|and so on|and more|and stuff|and things|and everything|whatever|something like|stuff|things)\b/gi,
+    re: /\b(?:etc\.?|and so on|and more|and stuff|and things|and everything|whatever|something like|stuff|things|wagera|wagaira|vagaira|wagairah|aur bhi)\b/gi,
     term: "open-ended list",
     category: "scope",
     note: "The list stops without saying what else is included.",
@@ -105,6 +105,31 @@ export const VAGUE_TERMS: VagueTerm[] = [
     note: "A quantity with no number.",
     question: (q) => `How many exactly for "${q}"?`,
     priority: 2,
+  },
+  {
+    re: /\b(?:jaldi(?:\s+(?:se|karo|chahiye|hai))?|jald)\b/gi,
+    term: "urgency (Hinglish)",
+    category: "timeline",
+    note: "Urgency without a date. It cannot be planned or checked.",
+    question: (q) =>
+      `You said "${q}". What is the exact date you need it by, and is that date fixed (an event or launch) or flexible?`,
+    priority: 1,
+  },
+  {
+    re: /\b(?:sasta|sasti|saste|mehnga|mehngi|mehnge|kam\s+(?:budget|paise|kharcha)|budget\s+(?:kam|bahut kam|zyada nahi|nahi)\b|zyada\s+(?:paise|kharcha|budget|paisa)\s+nahi)\b/gi,
+    term: "price feeling (Hinglish)",
+    category: "budget",
+    note: "A price feeling, not a number.",
+    question: (q) => `You said "${q}". What budget range or maximum can you commit to?`,
+    priority: 1,
+  },
+  {
+    re: /\b(?:ac?ch[ai]e?\s+(?:sa|si|se)|badhiya|badia|shaandaar|shandar|sundar|ekdum\s+(?:best|top|badhiya))\b/gi,
+    term: "quality word (Hinglish)",
+    category: "quality",
+    note: "A quality word that depends on the reader's standard.",
+    question: (q) => `What does "${q}" include for you? Please list what must be there when it is done.`,
+    priority: 3,
   },
   {
     re: /\b(?:as discussed|as we discussed|as discussed earlier|as usual|the usual|same as (?:last time|before|always|usual)|as before|like last time|like always|like I (?:said|mentioned)|as I (?:said|mentioned)|you know what I mean|you know the drill|as agreed)\b/gi,
@@ -151,7 +176,7 @@ export const DELIVERABLES: DeliverablePattern[] = [
   {
     key: "mobile-app",
     name: "Mobile app",
-    re: /\b(?:mobile app(?:lication)?|android app|ios app|iphone app|android and ios|ios and android)\b|\b(?:an?|the|my)\s+app\b/i,
+    re: /\b(?:mobile app(?:lication)?|android app|ios app|iphone app|android and ios|ios and android)\b|\b(?:an?|the|my|ek|hamare liye ek)\s+app\b/i,
     topics: ["mobile"],
   },
   {
@@ -234,7 +259,7 @@ export const FEATURES: NamedPattern[] = [
   { key: "contact", name: "Contact form", re: /\b(?:contact form|contact us|enquiry form|inquiry form|get in touch form)\b/i },
   { key: "booking", name: "Booking or scheduling", re: /\b(?:bookings?|book (?:classes|sessions|appointments|tables|rooms|slots|tickets|services)|appointments?|reservations?|scheduling|calendar)\b/i },
   { key: "search", name: "Search", re: /\b(?:search(?: bar| function(?:ality)?| feature)?|filters?)\b/i },
-  { key: "chat", name: "Chat or messaging", re: /\b(?:live chat|chat ?bot|messaging|whatsapp (?:button|integration|chat))\b/i },
+  { key: "chat", name: "Chat or messaging", re: /\b(?:live chat|chat ?bot|messaging|whatsapp)\b/i },
   { key: "i18n", name: "Multiple languages", re: /\b(?:multi-?lingual|multi-?language|translations?|(?:hindi|english|spanish|french|german|arabic) and (?:hindi|english|spanish|french|german|arabic))\b/i },
   { key: "newsletter", name: "Newsletter signup", re: /\b(?:newsletter|subscribe|mailing list)\b/i },
   { key: "analytics", name: "Analytics", re: /\b(?:analytics|tracking|google analytics|heatmaps?)\b/i },
@@ -243,7 +268,7 @@ export const FEATURES: NamedPattern[] = [
   { key: "cms", name: "Admin or content management", re: /\b(?:admin (?:panel|area|login)|cms|content management|edit (?:the )?content myself|update (?:the )?content myself)\b/i },
   { key: "reviews", name: "Reviews or ratings", re: /\b(?:reviews?|ratings?|testimonials?)\b/i },
   { key: "dark-mode", name: "Dark mode", re: /\bdark mode\b/i },
-  { key: "responsive", name: "Mobile friendly layout", re: /\b(?:responsive|mobile[- ]friendly|mobile[- ]responsive|works? on (?:mobile|phones?))\b/i },
+  { key: "responsive", name: "Mobile friendly layout", re: /\b(?:responsive|mobile[- ]friendly|mobile[- ]responsive|works? on (?:mobile|phones?)|(?:mobile|phones?)\s+(?:pe|par))\b/i },
   { key: "social-share", name: "Social links or sharing", re: /\b(?:social links?|social sharing|share buttons?|social media (?:links?|integration))\b/i },
   { key: "maps", name: "Maps or location", re: /\b(?:google maps?|maps?|store locator|location finder)\b/i },
   { key: "upload", name: "File upload", re: /\b(?:file uploads?|upload (?:files?|photos?|images?|documents?|resumes?))\b/i },

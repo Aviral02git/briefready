@@ -219,6 +219,7 @@ export function analyze(rawText: string): Item[] {
     /\b(?:by |before |at )?(?:the )?end of (?:the |this |next )?(?:day|week|month|quarter|year)\b/gi,
     /\bby (?:tomorrow|tonight|today)\b/gi,
     /\b(?:by |before |in )?(?:the )?(?:next|this|coming) (?:week|month|quarter|year)\b/gi,
+    /\b(?:agle?|agla|agli|is)\s+(?:haft[ae]|mahin[ae]|saal)(?:\s+(?:tak|mein|me))?\b/gi,
   ];
   const seenTime = new Set<string>();
   for (const re of timelinePatterns) {
@@ -227,7 +228,7 @@ export function analyze(rawText: string): Item[] {
       const k = h.quote.toLowerCase();
       if (seenTime.has(k)) continue;
       seenTime.add(k);
-      const relative = /next|this|coming|tomorrow|tonight|today|end of|within|in \w+ (?:days?|weeks?|months?)/i.test(h.quote);
+      const relative = /next|this|coming|tomorrow|tonight|today|end of|within|in \w+ (?:days?|weeks?|months?)|agle?|agla|agli|is (?:haft[ae]|mahin[ae])/i.test(h.quote);
       c.add(
         "confirmed",
         "timeline",
@@ -242,8 +243,9 @@ export function analyze(rawText: string): Item[] {
 
   // ---- Budget.
   const budgetPatterns: RegExp[] = [
-    /(?:₹|rs\.?|inr|\$|usd|eur|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|m|million|crores?)\b)?/gi,
-    /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?)\b)?\s?(?:rupees|dollars|usd|inr|eur|euros|bucks)\b/gi,
+    /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|thousand)\b)?\s*(?:-|–|—|to|se)\s*\d[\d,]*(?:\.\d+)?\s?(?:₹|rs\.?|inr|k|lakhs?|lacs?|crores?|m|million|rupees?|rupay|rupyee|dollars|usd|eur|euros|bucks)\b/gi,
+    /(?:₹|rs\.?|inr|\$|usd|eur|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|m|million|crores?|thousand)\b)?/gi,
+    /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|thousand)\b)?\s?(?:rupees?|rupay|rupyee|dollars|usd|inr|eur|euros|bucks)\b/gi,
   ];
   for (const re of budgetPatterns) {
     for (const h of matches(text, re)) {
