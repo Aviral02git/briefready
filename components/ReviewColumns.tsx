@@ -6,23 +6,23 @@ const META: Record<Label, { title: string; blurb: string; ring: string; badge: s
   confirmed: {
     title: "Confirmed",
     blurb: "The request says it clearly.",
-    ring: "border-emerald-200",
-    badge: "bg-emerald-100 text-emerald-800",
-    dot: "bg-emerald-500",
+    ring: "border-[#f3e6d6]/25",
+    badge: "bg-[#f3e6d6]/10 text-[#f3e6d6]",
+    dot: "bg-[#f3e6d6]",
   },
   unclear: {
     title: "Unclear",
     blurb: "The wording can be read more than one way.",
-    ring: "border-amber-200",
-    badge: "bg-amber-100 text-amber-900",
-    dot: "bg-amber-500",
+    ring: "border-amber-400/30",
+    badge: "bg-amber-400/10 text-amber-300",
+    dot: "bg-amber-400/100",
   },
   missing: {
     title: "Missing",
     blurb: "An important decision the request never settles.",
-    ring: "border-rose-200",
-    badge: "bg-rose-100 text-rose-800",
-    dot: "bg-rose-500",
+    ring: "border-orange-600/40 border-dashed",
+    badge: "bg-orange-600/10 text-orange-700",
+    dot: "bg-orange-600",
   },
 };
 
@@ -45,12 +45,12 @@ export function ReviewColumns({
         const list = items.filter((i) => i.label === label).sort((a, b) => a.priority - b.priority);
         const m = META[label];
         return (
-          <div key={label} className="flex flex-col rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+          <div key={label} className="flex flex-col rounded-xl bg-[#120d08] p-3 ring-1 ring-slate-200">
             <div className="mb-2 px-1">
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <h3 className="flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-slate-900">
                 <span className={`h-2.5 w-2.5 rounded-full ${m.dot}`} aria-hidden />
                 {m.title}
-                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{list.length}</span>
+                <span className="rounded-full bg-[#17110b] px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">{list.length}</span>
               </h3>
               <p className="text-xs text-slate-500">{m.blurb}</p>
             </div>
@@ -59,13 +59,13 @@ export function ReviewColumns({
               {list.map((i) => (
                 <li
                   key={i.id}
-                  className={`group rounded-lg border bg-white p-3 text-sm shadow-sm ${m.ring} ${activeId === i.id ? "ring-2 ring-indigo-500" : ""}`}
+                  className={`group rounded-xl border bg-[#17110b] p-3.5 text-sm ${m.ring} ${activeId === i.id ? "ring-2 ring-orange-500" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onPick(i.id)}
-                      className="text-left font-medium text-slate-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="text-left font-medium text-slate-900 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
                       {i.title}
                     </button>
@@ -73,7 +73,7 @@ export function ReviewColumns({
                       type="button"
                       onClick={() => onRemove(i.id)}
                       aria-label={`Remove: ${i.title}`}
-                      className="rounded px-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="rounded px-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
                       ×
                     </button>
@@ -95,7 +95,7 @@ export function ReviewColumns({
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${m.badge}`}>{PRIORITY[i.priority]} priority</span>
                     )}
                     {i.source === "ai" && (
-                      <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-medium text-indigo-800" title={i.quote ? "Found by the language model. Its quote was checked against your text." : "Suggested by the language model. It describes something absent, so there is no quote."}>
+                      <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-800" title={i.quote ? "Found by the language model. Its quote was checked against your text." : "Suggested by the language model. It describes something absent, so there is no quote."}>
                         {i.quote ? "AI pass, quote verified" : "AI pass"}
                       </span>
                     )}
