@@ -91,6 +91,7 @@ export function analyze(rawText: string): Item[] {
     for (const h of matches(text, v.re)) {
       const key = h.quote.toLowerCase();
       if (seenVague.has(key)) continue;
+      if (c.overlapsAny(h, (i) => i.label === "unclear")) continue;
       seenVague.add(key);
       c.add("unclear", v.category, `"${h.quote}" is vague`, v.note, {
         hit: h,
@@ -143,6 +144,15 @@ export function analyze(rawText: string): Item[] {
     c.add("confirmed", "feature", f.name, "Asked for explicitly.", { hit: first, priority: 2 });
   }
 
+  // ---- Things users must be able to do ("members book classes and track workouts").
+  const actionRe =
+    /\b(?:to|can|able to|should be able to|lets?|let (?:users|members|customers|clients|people|them)|allow(?:s|ing)? (?:users|members|customers|clients|people|them) to)\s+(?:book|track|order|pay|upload|download|share|rate|review|chat|search|browse|buy|sell|schedule|register|sign up|log in|message|compare|save|manage|view|read|apply|donate|subscribe|vote|submit)\b[^.;!?\n,]{2,50}/gi;
+  for (const h0 of matches(text, actionRe)) {
+    const h = trimClause(text, h0.start, h0.end);
+    if (c.overlapsAny(h, (i) => i.label === "unclear")) continue;
+    c.add("confirmed", "feature", `Users can: ${h.quote.replace(/^(?:to|can|able to|should be able to|lets?|let \w+|allow\w* \w+ to)\s+/i, "")}`, "A user action was asked for explicitly.", { hit: h, priority: 2 });
+  }
+
   // ---- Technology and platform.
   const techNames: string[] = [];
   for (const t of TECH) {
@@ -192,6 +202,7 @@ export function analyze(rawText: string): Item[] {
     new RegExp(`\\b(?:by|before|until|on|this|next|coming)\\s+${WEEKDAY}\\b`, "gi"),
     /\b(?:by |before |at )?(?:the )?end of (?:the |this |next )?(?:day|week|month|quarter|year)\b/gi,
     /\bby (?:tomorrow|tonight|today)\b/gi,
+    /\b(?:by |before |in )?(?:the )?(?:next|this|coming) (?:week|month|quarter|year)\b/gi,
   ];
   const seenTime = new Set<string>();
   for (const re of timelinePatterns) {

@@ -72,7 +72,7 @@ export function deriveOutputs(text: string, items: Item[]): Outputs {
     constraint: "Follow",
     timeline: "Deadline",
     budget: "Budget",
-    responsibility: "Agree",
+    responsibility: "Responsibility",
     revisions: "Revisions",
     audience: "Audience",
   };

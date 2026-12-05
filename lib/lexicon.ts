@@ -66,7 +66,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     priority: 1,
   },
   {
-    re: /\b(?:cheap(?:ly)?|affordable|low[- ]cost|low budget|tight budget|budget[- ]friendly|inexpensive|not much money|reasonable (?:price|rate|cost|budget)|competitive (?:price|rate))\b/gi,
+    re: /\b(?:cheap(?:ly)?|affordable|low[- ]cost|low budget|tight budget|budget[- ]friendly|inexpensive|too expensive|expensive|overpay|overspend|too much money|not much money|budget (?:is )?flexible|flexible budget|reasonable (?:price|rate|cost|budget)|competitive (?:price|rate))\b/gi,
     term: "cheap",
     category: "budget",
     note: "A price feeling, not a number.",
@@ -74,7 +74,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     priority: 1,
   },
   {
-    re: /\b(?:scalable|robust|secure|reliable|powerful|flexible|advanced|high[- ]performance|enterprise[- ]grade|future[- ]proof|world[- ]class)\b/gi,
+    re: /\b(?:scalable|robust|secure|reliable|powerful|flexible(?! budget)|advanced|high[- ]performance|enterprise[- ]grade|future[- ]proof|world[- ]class)\b/gi,
     term: "quality claim",
     category: "quality",
     note: "A quality claim with no measurable target.",
@@ -213,7 +213,7 @@ export const FEATURES: NamedPattern[] = [
   { key: "auth", name: "User accounts and login", re: /\b(?:log-?in|sign-?up|sign-?in|user accounts?|authentication|registration|user profiles?)\b/i },
   { key: "payments", name: "Online payments", re: /\b(?:payments?|payment gateway|checkout|stripe|razorpay|paypal|upi|pay online)\b/i },
   { key: "contact", name: "Contact form", re: /\b(?:contact form|contact us|enquiry form|inquiry form|get in touch form)\b/i },
-  { key: "booking", name: "Booking or scheduling", re: /\b(?:bookings?|appointments?|reservations?|scheduling|calendar)\b/i },
+  { key: "booking", name: "Booking or scheduling", re: /\b(?:bookings?|book (?:classes|sessions|appointments|tables|rooms|slots|tickets|services)|appointments?|reservations?|scheduling|calendar)\b/i },
   { key: "search", name: "Search", re: /\b(?:search(?: bar| function(?:ality)?| feature)?|filters?)\b/i },
   { key: "chat", name: "Chat or messaging", re: /\b(?:live chat|chat ?bot|messaging|whatsapp (?:button|integration|chat))\b/i },
   { key: "i18n", name: "Multiple languages", re: /\b(?:multi-?lingual|multi-?language|translations?|(?:hindi|english|spanish|french|german|arabic) and (?:hindi|english|spanish|french|german|arabic))\b/i },
