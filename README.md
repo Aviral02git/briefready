@@ -44,5 +44,5 @@ Template: the project was started from `create-next-app` and nothing else was re
 ## Limits
 
 - The rule engine reads English. Mixed or other languages fall back to the model pass.
-- It does not read attachments or links in the request.
-- The model pass sends the pasted text to Mistral (or Groq as fallback) for that request. Turn it off with the checkbox on the page.
+- It does not follow links in the request. Attached PDF, DOCX, TXT or MD files (up to 5 MB) are read in the browser; scanned PDFs are not supported and text over 12,000 characters is cut with a note.
+- Attached files are parsed locally in the browser and never uploaded. Only the extracted text goes to the review API and, if the AI pass is on, to Mistral (Groq as fallback if Mistral fails) for that request. Turn it off with the checkbox on the page.
