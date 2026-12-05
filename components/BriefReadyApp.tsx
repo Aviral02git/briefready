@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { analyze } from "@/lib/analyze";
+import { MAX_INPUT_CHARS, extractFile } from "@/lib/extract";
 import { mergeAiItems } from "@/lib/merge";
 import { briefMarkdown, checklistText, deriveOutputs, fullMarkdown, questionsMessage } from "@/lib/derive";
 import { coverage, readiness } from "@/lib/score";
@@ -14,7 +15,6 @@ import { ReviewColumns } from "./ReviewColumns";
 import { AutoTextarea, Button, Section, copyText, download } from "./ui";
 
 const KEY = "briefready:v1";
-const MAX = 6000;
 
 type AiState = "idle" | "running" | "done" | "off" | "failed";
 
@@ -41,6 +41,10 @@ export default function BriefReadyApp() {
   const [toast, setToast] = useState("");
   const [loaded, setLoaded] = useState(false);
   const runId = useRef(0);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const [fileNote, setFileNote] = useState("");
+  const [fileError, setFileError] = useState("");
 
   // Restore the last session from this browser only.
   useEffect(() => {
@@ -48,8 +52,6 @@ export default function BriefReadyApp() {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const s = JSON.parse(raw) as Saved;
-        // One-time restore from localStorage after mount (SSR-safe), so setState in an effect is intended.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setText(s.text ?? "");
         setAnalyzed(s.analyzed ?? "");
         setItems(s.items ?? []);
@@ -163,6 +165,29 @@ export default function BriefReadyApp() {
     setDirty(true);
   };
 
+  const attach = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setFileError("");
+    setFileNote("");
+    const room = MAX_INPUT_CHARS - text.length;
+    if (room <= 0) {
+      setFileError(`The request is already at the ${MAX_INPUT_CHARS.toLocaleString()} character limit.`);
+      return;
+    }
+    setReading(true);
+    try {
+      const r = await extractFile(file.name, new Uint8Array(await file.arrayBuffer()), room);
+      setText((t) => `${t}\n\n--- Attached: ${r.name} ---\n${r.text}`);
+      if (r.truncated) setFileNote("Only the first part of this file fit. Trim it or paste the key parts.");
+    } catch (err) {
+      setFileError(err instanceof Error ? err.message : "Could not read that file.");
+    } finally {
+      setReading(false);
+    }
+  };
+
   const counts = {
     confirmed: items.filter((i) => i.label === "confirmed").length,
     unclear: items.filter((i) => i.label === "unclear").length,
@@ -183,6 +208,8 @@ export default function BriefReadyApp() {
     setStale(false);
     setAi("idle");
     setAiNote("");
+    setFileNote("");
+    setFileError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -226,14 +253,14 @@ export default function BriefReadyApp() {
           </p>
         </div>
 
-        <Section id="input" step={1} title="Paste the client's request" hint="Chat message, email or notes. Up to 6,000 characters.">
+        <Section id="input" step={1} title="Paste the client's request" hint="Chat message, email or notes, or attach a document. Up to 12,000 characters.">
           <label htmlFor="request" className="sr-only">
             Project request
           </label>
           <AutoTextarea
             id="request"
             value={text}
-            onChange={(v) => setText(v.slice(0, MAX))}
+            onChange={(v) => setText(v.slice(0, MAX_INPUT_CHARS))}
             minRows={5}
             placeholder={"Example: Build a modern website quickly"}
             className="min-h-32 text-[15px]"
@@ -248,14 +275,20 @@ export default function BriefReadyApp() {
             <Button onClick={reset} disabled={!text && !hasResult}>
               Clear
             </Button>
+            <input ref={fileRef} type="file" accept=".pdf,.docx,.txt,.md" className="hidden" onChange={attach} />
+            <Button onClick={() => fileRef.current?.click()} disabled={reading}>
+              {reading ? "Reading file..." : "Attach PDF / doc"}
+            </Button>
             <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-600">
               <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-400 accent-[#f05a24]" />
               Add an AI reading pass
             </label>
             <span className="text-xs text-slate-500">
-              <span className="font-mono">{text.length}/{MAX}</span> · Ctrl+Enter to review
+              <span className="font-mono">{text.length}/{MAX_INPUT_CHARS}</span> · Ctrl+Enter to review
             </span>
           </div>
+          {fileError && <p className="mt-3 text-sm font-semibold text-red-800">{fileError}</p>}
+          {fileNote && <p className="mt-3 text-sm font-medium text-[#0e0a07]/75">{fileNote}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-slate-500">Try an example</span>
             {EXAMPLES.map((ex) => (
