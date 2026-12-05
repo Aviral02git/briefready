@@ -30,5 +30,5 @@ Every point is an `Item` (`lib/types.ts`): label (confirmed, unclear, missing), 
 ## Services, models and libraries
 
 - Next.js (App Router), React, TypeScript, Tailwind CSS. Template: `create-next-app`.
-- Groq API with open-weight models: `openai/gpt-oss-120b`, fallback `qwen/qwen3.8-27b`.
-- Vitest for tests. Render (free web service) for hosting.
+- Mistral API (`mistral-small-latest`, fallback `open-mistral-nemo`); Groq (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`) as second provider. Rules-only if no key.
+- Vitest for tests. Cloudflare Workers (free plan, OpenNext adapter) for hosting; Render as backup.

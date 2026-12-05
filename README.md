@@ -4,7 +4,9 @@ Paste a vague project request and get a draft brief you can edit and send.
 
 BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send. A **brief readiness** score at the top of the review shows the share of points that need no follow-up, with a chip per decision area (deadline, budget, design, hosting, payment terms, ...) that is settled or still open.
 
-Live app: https://briefready.onrender.com
+Live app: https://briefready.04aviral-mishra.workers.dev
+
+Backup host: https://briefready.onrender.com
 
 ![BriefReady reviewing a request: readiness score, decision-area coverage, quoted highlights and the confirmed/unclear/missing columns](docs/screenshot.png)
 
@@ -17,7 +19,7 @@ Example input: `Build a modern website quickly`
 ## How it works
 
 1. **Rule engine** (`lib/analyze.ts`, `lib/lexicon.ts`). Runs in the browser, so the review appears instantly and works without any server call. It reads deliverables, features, counts, dates, budgets, technology, responsibilities, constraints, and contact details or links shared in the request, flags vague wording from a lexicon, and checks a list of decisions every project needs (scope, exclusions, deadline, budget, content owner, definition of done, platform, design direction, revisions, hosting, payment terms). It also catches references to context outside the message ("as discussed"), comparisons with no baseline ("faster than it is now"), and a redesign request that never shares the current version. Requests written in Hinglish (romanized Hindi-English) are covered too: urgency ("jaldi"), price feelings ("budget zyada nahi", "sasta"), quality words ("acchi si", "badhiya"), open-ended lists ("wagera"), relative timing ("agle mahine"), festival deadlines ("before Diwali", "by Eid"), "se"/"tak" budget amounts ("15000-20000 rupees", "5k tak") and a bare "app" (which raises the platform question instead of assuming mobile) are all understood. Some decisions depend on the type of work, for example a mobile app needs iOS or Android, a logo needs concepts and file formats.
-2. **Language model pass** (`lib/ai.ts`, `app/api/analyze/route.ts`). Optional. An open-weight model (gpt-oss-120b, with Qwen as a fallback) on Groq re-reads the request and proposes more points. `lib/merge.ts` verifies the output: a confirmed or unclear point is kept only if its quote is found in the pasted text (case and spacing ignored). Anything else is dropped. The model can add an absence ("missing") but can never state a fact the text does not contain. If the key is missing, the call fails or times out, the app keeps the rule-based review.
+2. **Language model pass** (`lib/ai.ts`, `app/api/analyze/route.ts`). Optional. A hosted model (Mistral `mistral-small-latest`, then `open-mistral-nemo`, with Groq open-weight models as a second provider) re-reads the request and proposes more points. `lib/merge.ts` verifies the output: a confirmed or unclear point is kept only if its quote is found in the pasted text (case and spacing ignored). Anything else is dropped. The model can add an absence ("missing") but can never state a fact the text does not contain. If the key is missing, the call fails or times out, the app keeps the rule-based review.
 3. **Outputs** (`lib/derive.ts`). The brief, checklist and questions are generated from the final list of points. Related questions are merged (a vague "ASAP" and a missing deadline become one question), and low priority questions are grouped into one line so the list stays short.
 
 The pasted request and all edits stay in the browser (local storage). The server stores nothing.
@@ -31,11 +33,11 @@ npm test           # rule engine, derivation and quote verification
 npm run build && npm start
 ```
 
-Optional: set `GROQ_API_KEY` (see `.env.example`) to turn on the model pass. `BRIEFREADY_MODEL` overrides the model name.
+Optional: set `MISTRAL_API_KEY` (and optionally `GROQ_API_KEY`, see `.env.example`) to turn on the model pass. `BRIEFREADY_MODEL` overrides the model name.
 
 ## Stack
 
-Next.js (App Router), TypeScript, Tailwind CSS, Vitest. No database. Deployed on Render (`render.yaml`).
+Next.js (App Router), TypeScript, Tailwind CSS, Vitest. No database. Deployed on Cloudflare Workers via OpenNext (`npm run deploy:cf`, `wrangler.jsonc`); Render (`render.yaml`) is kept as a backup.
 
 Template: the project was started from `create-next-app` and nothing else was reused.
 
@@ -43,4 +45,4 @@ Template: the project was started from `create-next-app` and nothing else was re
 
 - The rule engine reads English. Mixed or other languages fall back to the model pass.
 - It does not read attachments or links in the request.
-- The model pass sends the pasted text to Groq for that request. Turn it off with the checkbox on the page.
+- The model pass sends the pasted text to Mistral (or Groq as fallback) for that request. Turn it off with the checkbox on the page.
