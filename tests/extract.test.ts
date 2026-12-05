@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { zipSync, strToU8 } from "fflate";
-import { extractFile } from "../lib/extract";
+import { MAX_INPUT_CHARS, extractFile } from "../lib/extract";
 
 function docx(body: string): Uint8Array {
   const xml = `<w:document><w:body>${body}</w:body></w:document>`;
@@ -26,5 +26,28 @@ describe("extractFile", () => {
   });
   it("rejects a docx without document.xml", async () => {
     await expect(extractFile("a.docx", zipSync({ "x.txt": strToU8("hi") }), 100)).rejects.toThrow(/valid .docx/);
+  });
+});
+
+describe("attach header accounting (BriefReadyApp attach)", () => {
+  // Mirrors components/BriefReadyApp.tsx attach(): the header is built first and
+  // subtracted from the room, so header + truncated text never exceeds the limit.
+  it("header plus truncated file stays within MAX_INPUT_CHARS", async () => {
+    const text = "y".repeat(5000);
+    const name = "big.txt";
+    const header = `${text ? "\n\n" : ""}--- Attached: ${name} ---\n`;
+    const room = MAX_INPUT_CHARS - text.length - header.length;
+    const r = await extractFile(name, strToU8("x".repeat(MAX_INPUT_CHARS)), room);
+    expect(r.truncated).toBe(true);
+    expect(`${text}${header}${r.text}`.length).toBeLessThanOrEqual(MAX_INPUT_CHARS);
+  });
+  it("attaching to an empty box adds no leading blank line", async () => {
+    const text = "";
+    const name = "note.txt";
+    const header = `${text ? "\n\n" : ""}--- Attached: ${name} ---\n`;
+    const r = await extractFile(name, strToU8("hello"), MAX_INPUT_CHARS - header.length);
+    const out = `${text}${header}${r.text}`;
+    expect(out.startsWith("\n")).toBe(false);
+    expect(out).toBe(`--- Attached: note.txt ---\nhello`);
   });
 });
