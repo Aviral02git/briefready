@@ -220,7 +220,7 @@ export default function BriefReadyApp() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#0e0a07]">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#1b1917]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <a href="#top" className="flex items-center gap-2 text-slate-900">
             <Logo />
@@ -242,17 +242,15 @@ export default function BriefReadyApp() {
         </div>
       </header>
 
-      <div id="top" className="bg-[#0e0a07]">
+      <div id="top" className="bg-[#1b1917]">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 pb-10 pt-4 sm:gap-14 sm:pb-14">
-        <div className="rise max-w-4xl pb-2 pt-8 sm:pt-20">
-          <h1 className="text-[2.8rem] font-bold leading-[0.98] tracking-[-0.05em] text-[#f7efe4] sm:text-[6rem]">
-            Vague request in.
-            <br />
-            <span className="text-[#e2733f]">Clear brief out.</span>
+        <div className="rise mx-auto max-w-3xl pb-2 pt-10 text-center sm:pt-20">
+          <h1 className="text-balance text-[2.3rem] font-bold leading-[1.05] tracking-[-0.04em] text-[#f4efe8] sm:text-[4.25rem]">
+            Turn a vague client request into <span className="block text-[#e2733f]">a clear project brief</span>
           </h1>
-          <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#dcc9b4] sm:text-xl">
-            Paste what the client sent. BriefReady separates what is <b className="font-semibold text-[#f7efe4]">confirmed</b> from what is{" "}
-            <b className="font-semibold text-[#f7efe4]">unclear</b> and what is <b className="font-semibold text-[#f7efe4]">missing</b>, and never presents a guess as a fact.
+          <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-[#dcd4ca] sm:mt-8 sm:text-xl">
+            Paste what the client sent. BriefReady lists what is <b className="font-semibold text-[#f4efe8]">confirmed</b>, what is{" "}
+            <b className="font-semibold text-[#f4efe8]">unclear</b> and what is <b className="font-semibold text-[#f4efe8]">missing</b>, so you know what to ask before you start.
           </p>
         </div>
 
@@ -437,7 +435,7 @@ export default function BriefReadyApp() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-[#0b0805]">
+      <footer className="border-t border-slate-200 bg-[#161412]">
         <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-slate-500">
           Your request and edits stay in this browser (local storage). Nothing is saved on the server. Attached files are read in your browser and are never
           uploaded. If the AI pass is on, only the text in the request box (including text extracted from an attached file) is sent to the review API and to
