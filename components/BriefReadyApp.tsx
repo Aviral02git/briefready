@@ -1,0 +1,373 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { analyze } from "@/lib/analyze";
+import { briefMarkdown, checklistText, deriveOutputs, fullMarkdown, questionsMessage } from "@/lib/derive";
+import { EXAMPLES } from "@/lib/examples";
+import type { Item, Outputs } from "@/lib/types";
+import { BriefEditor, ChecklistEditor, QuestionEditor } from "./Editors";
+import { Highlighted } from "./Highlighted";
+import { ReviewColumns } from "./ReviewColumns";
+import { AutoTextarea, Button, Section, copyText, download } from "./ui";
+
+const KEY = "briefready:v1";
+const MAX = 6000;
+
+type AiState = "idle" | "running" | "done" | "off" | "failed";
+
+interface Saved {
+  text: string;
+  analyzed: string;
+  items: Item[];
+  outputs: Outputs | null;
+  dirty: boolean;
+  useAi: boolean;
+}
+
+export default function BriefReadyApp() {
+  const [text, setText] = useState("");
+  const [analyzed, setAnalyzed] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [outputs, setOutputs] = useState<Outputs | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [useAi, setUseAi] = useState(true);
+  const [ai, setAi] = useState<AiState>("idle");
+  const [aiNote, setAiNote] = useState("");
+  const [active, setActive] = useState<string | null>(null);
+  const [toast, setToast] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const runId = useRef(0);
+
+  // Restore the last session from this browser only.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const s = JSON.parse(raw) as Saved;
+        setText(s.text ?? "");
+        setAnalyzed(s.analyzed ?? "");
+        setItems(s.items ?? []);
+        setOutputs(s.outputs ?? null);
+        setDirty(!!s.dirty);
+        setUseAi(s.useAi ?? true);
+      }
+    } catch {
+      /* ignore a corrupt save */
+    }
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const s: Saved = { text, analyzed, items, outputs, dirty, useAi };
+      localStorage.setItem(KEY, JSON.stringify(s));
+    } catch {
+      /* storage full or blocked */
+    }
+  }, [loaded, text, analyzed, items, outputs, dirty, useAi]);
+
+  const say = useCallback((m: string) => {
+    setToast(m);
+    window.setTimeout(() => setToast((t) => (t === m ? "" : t)), 2200);
+  }, []);
+
+  const rebuild = useCallback((req: string, list: Item[]) => {
+    setOutputs(deriveOutputs(req, list));
+    setDirty(false);
+    setStale(false);
+  }, []);
+
+  const run = useCallback(
+    async (input: string) => {
+      const req = input.trim();
+      if (!req) return;
+      const id = ++runId.current;
+      const base = analyze(req);
+      setAnalyzed(req);
+      setItems(base);
+      rebuild(req, base);
+      setActive(null);
+      setAiNote("");
+      requestAnimationFrame(() => document.getElementById("review")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      if (!useAi) {
+        setAi("off");
+        return;
+      }
+      setAi("running");
+      try {
+        const ctrl = new AbortController();
+        const t = window.setTimeout(() => ctrl.abort(), 15000);
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: req }),
+          signal: ctrl.signal,
+        });
+        window.clearTimeout(t);
+        const data = await res.json();
+        if (id !== runId.current) return;
+        if (!res.ok || !data.ai) {
+          setAi("failed");
+          setAiNote(
+            data.reason === "no-key"
+              ? "AI pass is not configured on this server. The rule-based review above is complete."
+              : "AI pass was unavailable, so this review uses the built-in rules only.",
+          );
+          return;
+        }
+        const extra: Item[] = data.items ?? [];
+        setAi("done");
+        if (extra.length === 0) {
+          setAiNote(data.dropped ? `AI pass found nothing new it could back with a quote (${data.dropped} unverified suggestion(s) dropped).` : "AI pass found nothing to add.");
+          return;
+        }
+        const merged = [...base, ...extra.map((e, k) => ({ ...e, id: `a${k + 1}` }))];
+        setItems(merged);
+        setAiNote(`AI pass added ${extra.length} point(s). Each one with a quote was checked against your text${data.dropped ? `; ${data.dropped} unverifiable suggestion(s) were dropped` : ""}.`);
+        // Rebuild outputs unless the user has already started editing them.
+        setDirty((d) => {
+          if (d) setStale(true);
+          else setOutputs(deriveOutputs(req, merged));
+          return d;
+        });
+      } catch {
+        if (id !== runId.current) return;
+        setAi("failed");
+        setAiNote("AI pass timed out, so this review uses the built-in rules only.");
+      }
+    },
+    [rebuild, useAi],
+  );
+
+  const remove = (id: string) => {
+    const next = items.filter((i) => i.id !== id);
+    setItems(next);
+    if (dirty) setStale(true);
+    else setOutputs(deriveOutputs(analyzed, next));
+  };
+
+  const pick = (id: string) => {
+    setActive(id);
+    document.getElementById(`seg-${id}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const edit = (patch: Partial<Outputs>) => {
+    setOutputs((o) => (o ? { ...o, ...patch } : o));
+    setDirty(true);
+  };
+
+  const counts = {
+    confirmed: items.filter((i) => i.label === "confirmed").length,
+    unclear: items.filter((i) => i.label === "unclear").length,
+    missing: items.filter((i) => i.label === "missing").length,
+  };
+
+  const doCopy = async (label: string, value: string) => say((await copyText(value)) ? `${label} copied` : "Copy failed. Select the text and copy it manually.");
+
+  const reset = () => {
+    runId.current++;
+    setText("");
+    setAnalyzed("");
+    setItems([]);
+    setOutputs(null);
+    setDirty(false);
+    setStale(false);
+    setAi("idle");
+    setAiNote("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const hasResult = outputs !== null && analyzed !== "";
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <a href="#top" className="flex items-center gap-2 text-slate-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white" aria-hidden>
+              B
+            </span>
+            <span className="text-lg font-semibold tracking-tight">BriefReady</span>
+          </a>
+          {hasResult && (
+            <nav aria-label="Sections" className="hidden gap-1 text-sm sm:flex">
+              {[
+                ["review", "Review"],
+                ["brief", "Brief"],
+                ["checklist", "Checklist"],
+                ["questions", "Questions"],
+              ].map(([id, label]) => (
+                <a key={id} href={`#${id}`} className="rounded-md px-2.5 py-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                  {label}
+                </a>
+              ))}
+            </nav>
+          )}
+        </div>
+      </header>
+
+      <main id="top" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8">
+        <div className="max-w-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Turn a vague project request into a clear brief.</h1>
+          <p className="mt-3 text-base text-slate-600">
+            Paste what the client sent. BriefReady separates what is <b className="text-emerald-700">confirmed</b> from what is{" "}
+            <b className="text-amber-700">unclear</b> and what is <b className="text-rose-700">missing</b>, quotes the client's own words, and never
+            presents a guess as a fact.
+          </p>
+        </div>
+
+        <Section id="input" step={1} title="Paste the client's request" hint="Chat message, email or notes. Up to 6,000 characters.">
+          <label htmlFor="request" className="sr-only">
+            Project request
+          </label>
+          <AutoTextarea
+            id="request"
+            value={text}
+            onChange={(v) => setText(v.slice(0, MAX))}
+            minRows={5}
+            placeholder={"Example: Build a modern website quickly"}
+            className="min-h-32 text-[15px]"
+            onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run(text);
+            }}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button variant="primary" onClick={() => run(text)} disabled={!text.trim()}>
+              Review request
+            </Button>
+            <Button onClick={reset} disabled={!text && !hasResult}>
+              Clear
+            </Button>
+            <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+              <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
+              Add an AI reading pass
+            </label>
+            <span className="text-xs text-slate-500">{text.length}/{MAX}</span>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Try an example</span>
+            {EXAMPLES.map((ex) => (
+              <button
+                key={ex.id}
+                type="button"
+                onClick={() => {
+                  setText(ex.text);
+                  run(ex.text);
+                }}
+                className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                {ex.title}
+              </button>
+            ))}
+          </div>
+        </Section>
+
+        {hasResult && outputs && (
+          <>
+            <Section
+              id="review"
+              step={2}
+              title="Review"
+              hint="Highlighted words are quoted from the original. Click a card or a highlight to find it."
+              actions={
+                <span className="text-sm text-slate-600" aria-live="polite">
+                  {counts.confirmed} confirmed, {counts.unclear} unclear, {counts.missing} missing
+                </span>
+              }
+            >
+              <div className="mb-4">
+                <div className="mb-1 flex items-center gap-3 text-xs text-slate-500">
+                  <span>
+                    <mark className="hl hl-confirmed">confirmed</mark>
+                  </span>
+                  <span>
+                    <mark className="hl hl-unclear">unclear</mark>
+                  </span>
+                  <span>Original request</span>
+                </div>
+                <Highlighted text={analyzed} items={items} activeId={active} onPick={pick} />
+              </div>
+              <p className="mb-3 text-xs text-slate-600" role="status">
+                {ai === "running" && "AI reading pass running. The built-in review is already shown and stays valid."}
+                {ai === "off" && "AI pass is off. Built-in rules only."}
+                {(ai === "done" || ai === "failed") && aiNote}
+              </p>
+              <ReviewColumns items={items} activeId={active} onPick={pick} onRemove={remove} />
+              {stale && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                  The review changed after you edited the brief. Your edits are kept.
+                  <Button onClick={() => rebuild(analyzed, items)}>Rebuild the brief from the review (replaces edits)</Button>
+                </div>
+              )}
+            </Section>
+
+            <Section
+              id="brief"
+              step={3}
+              title="Brief"
+              hint="Only confirmed details are written in. Anything else says To be confirmed. Edit any field."
+              actions={
+                <>
+                  <Button onClick={() => doCopy("Brief", briefMarkdown(outputs.brief))}>Copy brief</Button>
+                  <Button onClick={() => download("project-brief.md", fullMarkdown(outputs))}>Download .md</Button>
+                </>
+              }
+            >
+              <BriefEditor sections={outputs.brief} onChange={(brief) => edit({ brief })} />
+            </Section>
+
+            <Section
+              id="checklist"
+              step={4}
+              title="Deliverables checklist"
+              hint="Confirmed items come from the request. To be confirmed items need the client's answer."
+              actions={<Button onClick={() => doCopy("Checklist", checklistText(outputs.checklist))}>Copy checklist</Button>}
+            >
+              <ChecklistEditor list={outputs.checklist} onChange={(checklist) => edit({ checklist })} />
+            </Section>
+
+            <Section
+              id="questions"
+              step={5}
+              title="Questions for the client"
+              hint="Most important first. Edit, reorder or remove, then copy a message ready to send."
+              actions={
+                <>
+                  <Button variant="primary" onClick={() => doCopy("Message", questionsMessage(outputs.questions))} disabled={!outputs.questions.length}>
+                    Copy message to client
+                  </Button>
+                  <Button onClick={() => doCopy("Questions", outputs.questions.map((q, i) => `${i + 1}. ${q.text}`).join("\n"))} disabled={!outputs.questions.length}>
+                    Copy list only
+                  </Button>
+                </>
+              }
+            >
+              {outputs.questions.length === 0 && <p className="mb-3 text-sm text-slate-600">Nothing needs asking. The request settles the main decisions.</p>}
+              <QuestionEditor list={outputs.questions} onChange={(questions) => edit({ questions })} />
+            </Section>
+
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => doCopy("Everything", fullMarkdown(outputs))}>
+                Copy everything
+              </Button>
+              <Button onClick={reset}>Start a new request</Button>
+            </div>
+          </>
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500">
+          Your request and edits stay in this browser (local storage). Nothing is saved on the server. If the AI pass is on, the pasted text is sent to
+          the review API and to an open-weight model (Llama on Groq) for that one request. The model can only add a point if it quotes your text exactly.
+        </div>
+      </footer>
+
+      <div aria-live="polite" role="status" className={`pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg transition ${toast ? "opacity-100" : "opacity-0"}`}>
+        {toast}
+      </div>
+    </div>
+  );
+}
