@@ -153,3 +153,34 @@ describe("a model cannot confirm what the rules found vague", () => {
     expect(dropped).toBe(1);
   });
 });
+
+describe("robustness", () => {
+  const words = [
+    "website", "app", "modern", "ASAP", "by", "15", "January", "Rs", "40,000", "must", "only", "WordPress", "like", "Uber", "I", "will", "provide",
+    "the", "photos", "logo", "3", "pages", "etc.", "simple", "budget", "$", "300", "next", "Friday", "!", "?", "\n", "🙂", "क्या", "chahiye", "yoga", "for", "my",
+  ];
+  function rng(seed: number) {
+    let s = seed;
+    return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  }
+  it("never throws and every quote stays verifiable on 300 random requests", () => {
+    const r = rng(7);
+    for (let n = 0; n < 300; n++) {
+      const len = 1 + Math.floor(r() * 60);
+      const text = Array.from({ length: len }, () => words[Math.floor(r() * words.length)]).join(r() > 0.8 ? "\n" : " ");
+      const items = analyze(text);
+      for (const i of items.filter((x) => x.label !== "missing")) {
+        expect(text.slice(i.start!, i.end!)).toBe(i.quote);
+      }
+      deriveOutputs(text, items);
+    }
+  });
+  it("handles empty, whitespace and very long input", () => {
+    expect(() => analyze("")).not.toThrow();
+    expect(() => analyze("   \n  ")).not.toThrow();
+    const long = "Build a modern website quickly. ".repeat(180);
+    const t0 = Date.now();
+    analyze(long);
+    expect(Date.now() - t0).toBeLessThan(1500);
+  });
+});
