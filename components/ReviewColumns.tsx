@@ -40,13 +40,13 @@ export function ReviewColumns({
   onRemove: (id: string) => void;
 }) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-3 md:items-stretch">
       {(["confirmed", "unclear", "missing"] as Label[]).map((label) => {
         const list = items.filter((i) => i.label === label).sort((a, b) => a.priority - b.priority);
         const m = META[label];
         return (
-          <div key={label} className="flex flex-col rounded-xl bg-[#1f1c1a] p-3 ring-1 ring-slate-200">
-            <div className="mb-2 px-1">
+          <div key={label} className="flex min-h-0 flex-col rounded-xl bg-[#1f1c1a] p-3 ring-1 ring-slate-200 md:h-[34rem]">
+            <div className="mb-2 shrink-0 px-1">
               <h3 className="flex items-center gap-2 text-base font-semibold tracking-[-0.02em] text-slate-900">
                 <span className={`h-2.5 w-2.5 rounded-full ${m.dot}`} aria-hidden />
                 {m.title}
@@ -54,12 +54,12 @@ export function ReviewColumns({
               </h3>
               <p className="text-xs text-slate-500">{m.blurb}</p>
             </div>
-            <ul className="flex flex-col gap-2">
+            <ul className="flex max-h-[26rem] flex-col gap-2 overflow-y-auto overscroll-contain pr-1 [scrollbar-color:#4a3424_transparent] [scrollbar-width:thin] md:max-h-none md:min-h-0 md:flex-1">
               {list.length === 0 && <li className="rounded-lg border border-dashed border-slate-300 p-3 text-xs text-slate-500">Nothing here.</li>}
               {list.map((i) => (
                 <li
                   key={i.id}
-                  className={`group rounded-xl border bg-[#25221f] p-3.5 text-sm ${m.ring} ${activeId === i.id ? "ring-2 ring-orange-500" : ""}`}
+                  className={`group shrink-0 rounded-xl border bg-[#25221f] ${label === "confirmed" ? "p-3" : "p-3.5"} text-sm ${m.ring} ${activeId === i.id ? "ring-2 ring-orange-500" : ""}`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <button
@@ -83,7 +83,7 @@ export function ReviewColumns({
                       “{i.quote}”
                     </blockquote>
                   )}
-                  <p className="mt-1.5 text-xs text-slate-600">{i.note}</p>
+                  {(label !== "confirmed" || !i.quote) && <p className="mt-1.5 text-xs text-slate-600">{i.note}</p>}
                   {i.question && (
                     <p className="mt-1.5 text-xs text-slate-800">
                       <span className="font-semibold">Ask: </span>
