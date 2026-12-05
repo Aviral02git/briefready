@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { analyze } from "@/lib/analyze";
 import { aiReview } from "@/lib/ai";
+import { MAX_INPUT_CHARS } from "@/lib/extract";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_CHARS = 6000;
+const MAX_CHARS = MAX_INPUT_CHARS;
 const hits = new Map<string, number[]>();
 
 /** Small per-IP limit so a shared free-tier key is not drained. Nothing is stored. */
