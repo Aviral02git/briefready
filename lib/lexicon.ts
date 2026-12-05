@@ -138,7 +138,7 @@ export const DELIVERABLES: DeliverablePattern[] = [
   {
     key: "web-app",
     name: "Web application",
-    re: /\b(?:web ?app(?:lication)?|saas|portal|platform|marketplace|crm|booking (?:system|platform))\b/i,
+    re: /\b(?:web ?app(?:lication)?|portal|platform|marketplace|crm|booking (?:system|platform))\b/i,
     topics: ["webapp"],
   },
   {
@@ -198,7 +198,7 @@ export const DELIVERABLES: DeliverablePattern[] = [
   {
     key: "api",
     name: "Backend, API or automation",
-    re: /\b(?:api|backend|back-end|database|chat ?bot|automation|scraper|script|integration|plugin|extension)\b/i,
+    re: /\b(?:api|backend|back-end|database|chat ?bot|automation|scraper|integration|plugin|extension)\b/i,
     topics: ["backend"],
   },
   {

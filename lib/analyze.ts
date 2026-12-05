@@ -170,7 +170,7 @@ export function analyze(rawText: string): Item[] {
 
   // ---- Counts.
   const countRe = new RegExp(
-    `\\b(${NUM})(?:\\s*-\\s*|\\s+)(?:(?:new|different|custom|extra|main|separate)\\s+)?(pages?|screens?|sections?|products?|languages?|logo (?:concepts?|options?|variations?)|concepts?|revisions?|rounds? of (?:revisions?|changes|feedback|edits)|posts?|videos?|users?|roles?|templates?|variations?|options?|articles?|blog posts?|items?|categories|integrations?|reels?)\\b`,
+    `\\b(${NUM})(?:\\s*-\\s*|\\s+)(?:(?:new|different|custom|extra|main|separate)\\s+)?(pages?|screens?|sections?|products?|languages?|logo (?:concepts?|options?|variations?)|concepts?|revisions?|rounds? of (?:revisions?|changes|feedback|edits)|posts?|videos?|users?|roles?|templates?|variations?|options?|articles?|blog posts?|items?|categories|integrations?|reels?|seconds?|minutes?)\\b`,
     "gi",
   );
   const seenCount = new Set<string>();
@@ -226,8 +226,8 @@ export function analyze(rawText: string): Item[] {
 
   // ---- Budget.
   const budgetPatterns: RegExp[] = [
-    /(?:₹|rs\.?|inr|\$|usd|eur|€|£)\s?\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lacs?|m|million|crores?)?\b/gi,
-    /\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lacs?)?\s?(?:rupees|dollars|usd|inr|eur|euros|bucks)\b/gi,
+    /(?:₹|rs\.?|inr|\$|usd|eur|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|m|million|crores?)\b)?/gi,
+    /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?)\b)?\s?(?:rupees|dollars|usd|inr|eur|euros|bucks)\b/gi,
   ];
   for (const re of budgetPatterns) {
     for (const h of matches(text, re)) {
@@ -280,6 +280,7 @@ export function analyze(rawText: string): Item[] {
   const audiencePatterns: RegExp[] = [
     /\bfor\s+(?:my|our|a|an|the)\s+(?:[a-z]+\s+){0,2}(?:business|company|startup|restaurant|shop|store|brand|clinic|school|college|gym|agency|ngo|salon|caf[eé]|hotel|firm|studio|shopfront|bakery|boutique|bar|pub|spa|practice|consultancy|institute|academy|foundation|nonprofit|shop|class(?:es)?|course|event|wedding|podcast|channel|community)\b/gi,
     /\b(?:i|we)\s+(?:run|own|manage|started|founded|work (?:at|for|in))\s+(?:a|an|the|my|our)?\s*(?:(?!and\b|but\b|need\b|want\b|looking\b)[a-z-]+\s+){0,2}(?!and\b|but\b|need\b|want\b|looking\b)[a-z-]+\b/gi,
+    /\b(?:we are|we're|i am|i'm)\s+an?\s+(?:(?!and\b|but\b|looking\b)[\w-]+\s+){0,2}(?:ngo|startup|company|agency|clinic|business|brand|school|college|firm|studio|shop|store|restaurant|team|nonprofit|charity|organi[sz]ation)\b/gi,
     /\btarget(?:ing)?\s+(?:audience|customers|users|market)\b[^.;!?\n]{0,50}/gi,
     /\b(?:our|my)\s+(?:customers|users|clients|students|members|patients)\s+(?:are|will be)\b[^.;!?\n]{0,50}/gi,
   ];
@@ -355,7 +356,7 @@ function addMissing(text: string, c: Collector, ctx: Ctx) {
   }
 
   const contentKinds = ["website", "webapp", "ecommerce", "writing", "social", "video"];
-  if (contentKinds.some((k) => kinds.has(k)) && !mentions(/\b(?:content|copy|text|images?|photos?|logo|assets?|footage|script)\b[^.;!?\n]{0,50}\b(?:provide|supply|have|ready|send|write|share|from you|by you)\b|\b(?:provide|supply|send|write|share)\b[^.;!?\n]{0,40}\b(?:content|copy|text|images?|photos?|assets?)\b/i) && !has("responsibility")) {
+  if (contentKinds.some((k) => kinds.has(k)) && !mentions(/\b(?:content|copy|text|images?|photos?|logo|assets?|footage|script)\b[^.;!?\n]{0,50}\b(?:provid\w*|suppl\w*|have|has|ready|send\w*|sent|writ\w*|shar\w*|from you|by you)\b|\b(?:provid\w*|suppl\w*|send|writ\w*|shar\w*)\b[^.;!?\n]{0,40}\b(?:content|copy|text|images?|photos?|assets?)\b/i) && !has("responsibility")) {
     m("content", "Content owner not stated", "Nothing says who writes the text and supplies images, and whether they are ready.", "Who will provide the text, images and logo, and are they ready now?", 2);
   }
 

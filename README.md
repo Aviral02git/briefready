@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BriefReady
 
-## Getting Started
+Paste a vague project request and get a draft brief you can edit and send.
 
-First, run the development server:
+BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send.
+
+Live app: https://briefready.onrender.com
+
+Example input: `Build a modern website quickly`
+
+- **Confirmed:** a website is wanted.
+- **Unclear:** "modern" (no reference), "quickly" (no date).
+- **Missing:** pages and features, content owner, deadline, budget, definition of done, and more.
+
+## How it works
+
+1. **Rule engine** (`lib/analyze.ts`, `lib/lexicon.ts`). Runs in the browser, so the review appears instantly and works without any server call. It reads deliverables, features, counts, dates, budgets, technology, responsibilities and constraints, flags vague wording from a lexicon, and checks a list of decisions every project needs (scope, deadline, budget, content owner, definition of done, platform, design direction, revisions, hosting, payment terms). Some decisions depend on the type of work, for example a mobile app needs iOS or Android, a logo needs concepts and file formats.
+2. **Language model pass** (`lib/ai.ts`, `app/api/analyze/route.ts`). Optional. An open-weight Llama model on Groq re-reads the request and proposes more points. `lib/merge.ts` verifies the output: a confirmed or unclear point is kept only if its quote is found in the pasted text (case and spacing ignored). Anything else is dropped. The model can add an absence ("missing") but can never state a fact the text does not contain. If the key is missing, the call fails or times out, the app keeps the rule-based review.
+3. **Outputs** (`lib/derive.ts`). The brief, checklist and questions are generated from the final list of points. Related questions are merged (a vague "ASAP" and a missing deadline become one question), and low priority questions are grouped into one line so the list stays short.
+
+The pasted request and all edits stay in the browser (local storage). The server stores nothing.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm test           # rule engine, derivation and quote verification
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Optional: set `GROQ_API_KEY` (see `.env.example`) to turn on the model pass. `BRIEFREADY_MODEL` overrides the model name.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Next.js (App Router), TypeScript, Tailwind CSS, Vitest. No database. Deployed on Render (`render.yaml`).
 
-## Learn More
+Template: the project was started from `create-next-app` and nothing else was reused.
 
-To learn more about Next.js, take a look at the following resources:
+## Limits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- The rule engine reads English. Mixed or other languages fall back to the model pass.
+- It does not read attachments or links in the request.
+- The model pass sends the pasted text to Groq for that request. Turn it off with the checkbox on the page.
