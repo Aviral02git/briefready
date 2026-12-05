@@ -8,6 +8,8 @@ BriefReady separates what the client **confirmed** from what is **unclear** and 
 
 Live app: https://briefready.onrender.com
 
+![BriefReady reviewing a request: readiness score, decision-area coverage, quoted highlights and the confirmed/unclear/missing columns](docs/screenshot.png)
+
 Example input: `Build a modern website quickly`
 
 - **Confirmed:** a website is wanted.
