@@ -41,7 +41,7 @@ export function Highlighted({
 }) {
   const segs = buildSegments(text, items);
   return (
-    <div className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-[#0e0a07] p-5 text-[16px] leading-8 text-slate-800 ring-1 ring-slate-200" aria-label="Original request with highlights">
+    <div className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-[#1b1917] p-5 text-[16px] leading-8 text-slate-800 ring-1 ring-slate-200" aria-label="Original request with highlights">
       {segs.map((s, i) =>
         s.label ? (
           <mark
