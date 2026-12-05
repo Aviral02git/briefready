@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { analyze } from "@/lib/analyze";
+import { mergeAiItems } from "@/lib/merge";
 import { briefMarkdown, checklistText, deriveOutputs, fullMarkdown, questionsMessage } from "@/lib/derive";
 import { coverage, readiness } from "@/lib/score";
 import { EXAMPLES } from "@/lib/examples";
@@ -124,7 +125,7 @@ export default function BriefReadyApp() {
           setAiNote(data.dropped ? `AI pass found nothing new it could back with a quote (${data.dropped} unverified suggestion(s) dropped).` : "AI pass found nothing to add.");
           return;
         }
-        const merged = [...base, ...extra.map((e, k) => ({ ...e, id: `a${k + 1}` }))];
+        const merged = mergeAiItems(base, extra.map((e, k) => ({ ...e, id: `a${k + 1}` })));
         setItems(merged);
         setAiNote(`AI pass added ${extra.length} point(s). Each one with a quote was checked against your text${data.dropped ? `; ${data.dropped} unverifiable suggestion(s) were dropped` : ""}.`);
         // Rebuild outputs unless the user has already started editing them.

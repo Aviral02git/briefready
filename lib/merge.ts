@@ -81,3 +81,19 @@ export function verifyAiItems(text: string, raw: RawAiItem[], existing: Item[]):
   }
   return { items: out, dropped };
 }
+
+/**
+ * Merges verified AI items into the rule-based review. A confirmed AI point
+ * settles its decision area, so a rule-based "missing" item for the same
+ * category is dropped: the two would otherwise contradict each other
+ * (for example "Budget: 5k tak" next to "No budget"). Unclear items settle
+ * nothing, so they never drop a missing item. Readiness and coverage are
+ * derived from the returned list, so they always reflect the dedupe.
+ */
+export function mergeAiItems(base: Item[], extra: Item[]): Item[] {
+  const settled = new Set(
+    extra.filter((i) => i.label === "confirmed" && i.category !== "other").map((i) => i.category),
+  );
+  const kept = base.filter((i) => !(i.label === "missing" && settled.has(i.category)));
+  return [...kept, ...extra];
+}
