@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  color-scheme: dark;
+  --background: #0e0a07;
+  --foreground: #f7efe4;
 }
 
 @theme inline {
@@ -11,24 +11,82 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Neutral ramp inverted for a dark canvas: 900 is primary text, 50 is the lowest surface. */
+@theme {
+  --color-slate-50: #17110b;
+  --color-slate-100: #211810;
+  --color-slate-200: #30221a;
+  --color-slate-300: #4a3424;
+  --color-slate-400: #806046;
+  --color-slate-500: #a68a6f;
+  --color-slate-600: #c2a98f;
+  --color-slate-700: #dcc9b4;
+  --color-slate-800: #efe3d4;
+  --color-slate-900: #f7efe4;
+  /* Single accent: green. */
+  --color-orange-50: #2a1408;
+  --color-orange-100: #3a1d0d;
+  --color-orange-200: #8a3a14;
+  --color-orange-500: #f05a24;
+  --color-orange-600: #f05a24;
+  --color-orange-700: #ff8a5c;
+  --color-orange-800: #f05a24;
+}
+
+html { background: var(--background); }
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
 }
+
+::selection { background: rgba(240, 90, 36, 0.4); color: #fff; }
 
 mark.hl {
-  border-radius: 0.25rem;
-  padding: 0 0.1rem;
+  padding: 0.05em 0.2em;
+  margin: 0 -0.05em;
   color: inherit;
-  transition: box-shadow 0.15s;
+  border-radius: 0.3em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: box-shadow 0.15s, background-color 0.2s;
 }
-mark.hl-confirmed { background: #bbf7d0; }
-mark.hl-unclear { background: #fde68a; }
-mark.hl-active { box-shadow: 0 0 0 3px #6366f1; }
+mark.hl-confirmed { background: rgba(243, 230, 214, 0.14); box-shadow: inset 0 -2px 0 rgba(243, 230, 214, 0.65); }
+mark.hl-unclear { background: rgba(242, 181, 68, 0.2); box-shadow: inset 0 -2px 0 rgba(242, 181, 68, 0.8); }
+mark.hl-active { box-shadow: 0 0 0 2px #f05a24; background: rgba(240, 90, 36, 0.3); }
+
+
+.panel {
+  background: #17110b;
+  border: 1px solid #30221a;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.rise { animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.rise-2 { animation-delay: 0.08s; }
+.rise-3 { animation-delay: 0.16s; }
 
 @media (prefers-reduced-motion: reduce) {
-  * { scroll-behavior: auto !important; transition: none !important; }
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Orange surfaces: black type, black fields. */
+.tone-orange { background: #f05a24; color: #0e0a07; }
+.tone-orange h2, .tone-orange label { color: #0e0a07; }
+.tone-orange .text-slate-800, .tone-orange .text-slate-600, .tone-orange .text-slate-500, .tone-orange .text-slate-400 { color: rgba(14, 10, 7, 0.78); }
+.tone-orange [class*="bg-orange-600/10"] { background: #0e0a07; color: #f05a24; --tw-ring-color: transparent; }
+.tone-orange .btn-primary { background: #0e0a07; color: #f7efe4; }
+.tone-orange .btn-primary:hover { background: #2a1a10; }
+.tone-orange .btn-ghost { background: transparent; color: #0e0a07; border-color: rgba(14, 10, 7, 0.55); }
+.tone-orange .btn-ghost:hover { background: rgba(14, 10, 7, 0.12); }
+.tone-orange textarea, .tone-orange select { background: #0e0a07; border-color: #0e0a07; color: #f7efe4; }
+.tone-orange select option { background: #0e0a07; }
+.tone-orange .h-9 { background: #0e0a07; color: #f05a24; }
