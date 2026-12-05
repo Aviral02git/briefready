@@ -99,7 +99,7 @@ export function QuestionEditor({ list, onChange }: { list: QuestionEntry[]; onCh
               value={q.priority}
               onChange={(e) => set(q.id, { priority: Number(e.target.value) as Priority })}
               aria-label={`Priority of question ${idx + 1}`}
-              className="mt-1.5 rounded-lg border border-slate-300 bg-[#17110b] px-2 py-1.5 text-xs text-slate-700 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
+              className="mt-1.5 rounded-lg border border-slate-300 bg-[#25221f] px-2 py-1.5 text-xs text-slate-700 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200"
             >
               {([1, 2, 3] as Priority[]).map((p) => (
                 <option key={p} value={p}>
