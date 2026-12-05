@@ -139,3 +139,17 @@ describe("model output is verified before it is shown", () => {
     expect(bad.items).toHaveLength(0);
   });
 });
+
+describe("a model cannot confirm what the rules found vague", () => {
+  it("drops a confirmed 'timeline' built on the word quickly", () => {
+    const text = "Build a modern website quickly";
+    const existing = analyze(text);
+    const { items, dropped } = verifyAiItems(
+      text,
+      [{ label: "confirmed", category: "timeline", title: "Fast delivery", quote: "quickly" }],
+      existing,
+    );
+    expect(items).toHaveLength(0);
+    expect(dropped).toBe(1);
+  });
+});

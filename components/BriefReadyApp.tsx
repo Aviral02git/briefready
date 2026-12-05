@@ -361,7 +361,7 @@ export default function BriefReadyApp() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500">
           Your request and edits stay in this browser (local storage). Nothing is saved on the server. If the AI pass is on, the pasted text is sent to
-          the review API and to an open-weight model (Llama on Groq) for that one request. The model can only add a point if it quotes your text exactly.
+          the review API and to an open-weight model hosted on Groq for that one request. The model can only add a point if it quotes your text exactly.
         </div>
       </footer>
 

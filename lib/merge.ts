@@ -60,6 +60,11 @@ export function verifyAiItems(text: string, raw: RawAiItem[], existing: Item[]):
       dropped++;
       continue;
     }
+    // A model cannot confirm wording the rule engine found vague (e.g. "quickly" is not a deadline).
+    if (label === "confirmed" && existing.some((i) => i.label === "unclear" && i.start !== undefined && i.end !== undefined && overlaps(loc.start, loc.end, i.start, i.end))) {
+      dropped++;
+      continue;
+    }
     const clash = [...existing, ...out].some(
       (i) => i.start !== undefined && i.end !== undefined && i.label === label && overlaps(loc.start, loc.end, i.start, i.end),
     );
