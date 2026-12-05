@@ -1,4 +1,4 @@
-const ORANGE = "#f05a24";
+const ORANGE = "#e2733f";
 
 /** Disc with a striped left half (vague) and a solid right half (clear). */
 function Mark({ size }: { size: number }) {

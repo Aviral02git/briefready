@@ -242,17 +242,17 @@ export default function BriefReadyApp() {
         </div>
       </header>
 
-      <div id="top" className="bg-[#f05a24]">
+      <div id="top" className="bg-[#0e0a07]">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 pb-10 pt-4 sm:gap-14 sm:pb-14">
         <div className="rise max-w-4xl pb-2 pt-8 sm:pt-20">
-          <h1 className="text-[2.8rem] font-bold leading-[0.98] tracking-[-0.05em] text-[#0e0a07] sm:text-[6rem]">
+          <h1 className="text-[2.8rem] font-bold leading-[0.98] tracking-[-0.05em] text-[#f7efe4] sm:text-[6rem]">
             Vague request in.
             <br />
-            <span className="text-[#0e0a07]/55">Clear brief out.</span>
+            <span className="text-[#e2733f]">Clear brief out.</span>
           </h1>
-          <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#0e0a07]/80 sm:text-xl">
-            Paste what the client sent. BriefReady separates what is <b className="font-semibold text-[#0e0a07]">confirmed</b> from what is{" "}
-            <b className="font-semibold text-[#0e0a07]">unclear</b> and what is <b className="font-semibold text-[#0e0a07]">missing</b>, and never presents a guess as a fact.
+          <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#dcc9b4] sm:text-xl">
+            Paste what the client sent. BriefReady separates what is <b className="font-semibold text-[#f7efe4]">confirmed</b> from what is{" "}
+            <b className="font-semibold text-[#f7efe4]">unclear</b> and what is <b className="font-semibold text-[#f7efe4]">missing</b>, and never presents a guess as a fact.
           </p>
         </div>
 
@@ -283,7 +283,7 @@ export default function BriefReadyApp() {
               {reading ? "Reading file..." : "Attach PDF / doc"}
             </Button>
             <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-400 accent-[#f05a24]" />
+              <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-400 accent-[#e2733f]" />
               Add an AI reading pass
             </label>
             <span className="text-xs text-slate-500">
@@ -291,7 +291,7 @@ export default function BriefReadyApp() {
             </span>
           </div>
           {fileError && <p className="mt-3 text-sm font-semibold text-red-800">{fileError}</p>}
-          {fileNote && <p className="mt-3 text-sm font-medium text-[#0e0a07]/75">{fileNote}</p>}
+          {fileNote && <p className="mt-3 text-sm font-medium text-slate-600">{fileNote}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-slate-500">Try an example</span>
             {EXAMPLES.map((ex) => (
@@ -337,7 +337,7 @@ export default function BriefReadyApp() {
                   </p>
                 </div>
                 <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={score.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Brief readiness">
-                  <div className="h-full rounded-full bg-[#f05a24] transition-all duration-700 ease-out" style={{ width: `${score.percent}%` }} />
+                  <div className="h-full rounded-full bg-[#e2733f] transition-all duration-700 ease-out" style={{ width: `${score.percent}%` }} />
                 </div>
                 {areas.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1.5">
@@ -437,8 +437,8 @@ export default function BriefReadyApp() {
         )}
       </main>
 
-      <footer className="bg-[#f05a24]">
-        <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-[#0e0a07]/80">
+      <footer className="border-t border-slate-200 bg-[#0b0805]">
+        <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-slate-500">
           Your request and edits stay in this browser (local storage). Nothing is saved on the server. Attached files are read in your browser and are never
           uploaded. If the AI pass is on, only the text in the request box (including text extracted from an attached file) is sent to the review API and to
           Mistral, with Groq as a fallback if Mistral fails, for that one request. The model can only add a point if it quotes your text exactly.

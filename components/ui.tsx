@@ -38,7 +38,7 @@ export function Button({ variant = "ghost", className = "", ...p }: BtnProps) {
   const base =
     "inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0a07] disabled:cursor-not-allowed disabled:opacity-40";
   const styles = {
-    primary: "bg-[#f05a24] text-black hover:bg-[#ff7a3d]",
+    primary: "bg-[#e2733f] text-black hover:bg-[#ee8556]",
     ghost: "border border-orange-600/40 bg-orange-600/[0.06] text-orange-700 hover:bg-orange-600/15",
     quiet: "text-slate-600 hover:bg-slate-100",
   }[variant];
@@ -74,7 +74,7 @@ export function AutoTextarea({
       rows={minRows}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`w-full resize-none rounded-xl border border-slate-200 bg-[#0e0a07] px-4 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-[#f05a24]/15 ${className}`}
+      className={`w-full resize-none rounded-xl border border-slate-200 bg-[#0e0a07] px-4 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-[#e2733f]/15 ${className}`}
       {...rest}
     />
   );
