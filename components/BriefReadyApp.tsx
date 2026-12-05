@@ -48,6 +48,8 @@ export default function BriefReadyApp() {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const s = JSON.parse(raw) as Saved;
+        // One-time restore from localStorage after mount (SSR-safe), so setState in an effect is intended.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setText(s.text ?? "");
         setAnalyzed(s.analyzed ?? "");
         setItems(s.items ?? []);
