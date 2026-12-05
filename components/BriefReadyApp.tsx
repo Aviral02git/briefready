@@ -173,7 +173,8 @@ export default function BriefReadyApp() {
     if (!file) return;
     setFileError("");
     setFileNote("");
-    const room = MAX_INPUT_CHARS - text.length;
+    const header = `${text ? "\n\n" : ""}--- Attached: ${file.name} ---\n`;
+    const room = MAX_INPUT_CHARS - text.length - header.length;
     if (room <= 0) {
       setFileError(`The request is already at the ${MAX_INPUT_CHARS.toLocaleString()} character limit.`);
       return;
@@ -181,7 +182,7 @@ export default function BriefReadyApp() {
     setReading(true);
     try {
       const r = await extractFile(file.name, new Uint8Array(await file.arrayBuffer()), room);
-      setText((t) => `${t}\n\n--- Attached: ${r.name} ---\n${r.text}`);
+      setText((t) => `${t}${header}${r.text}`);
       if (r.truncated) setFileNote("Only the first part of this file fit. Trim it or paste the key parts.");
     } catch (err) {
       setFileError(err instanceof Error ? err.message : "Could not read that file.");
