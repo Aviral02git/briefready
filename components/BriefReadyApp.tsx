@@ -9,6 +9,7 @@ import { EXAMPLES } from "@/lib/examples";
 import type { Item, Outputs } from "@/lib/types";
 import { BriefEditor, ChecklistEditor, QuestionEditor } from "./Editors";
 import { Highlighted } from "./Highlighted";
+import { Logo } from "./Logo";
 import { ReviewColumns } from "./ReviewColumns";
 import { AutoTextarea, Button, Section, copyText, download } from "./ui";
 
@@ -187,13 +188,10 @@ export default function BriefReadyApp() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-[#0e0a07]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <a href="#top" className="flex items-center gap-2 text-slate-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white" aria-hidden>
-              B
-            </span>
-            <span className="text-lg font-semibold tracking-tight">BriefReady</span>
+            <Logo />
           </a>
           {hasResult && (
             <nav aria-label="Sections" className="hidden gap-1 text-sm sm:flex">
@@ -203,7 +201,7 @@ export default function BriefReadyApp() {
                 ["checklist", "Checklist"],
                 ["questions", "Questions"],
               ].map(([id, label]) => (
-                <a key={id} href={`#${id}`} className="rounded-md px-2.5 py-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                <a key={id} href={`#${id}`} className="rounded-full px-3.5 py-1.5 text-slate-600 transition hover:bg-orange-600/10 hover:text-slate-900">
                   {label}
                 </a>
               ))}
@@ -212,13 +210,17 @@ export default function BriefReadyApp() {
         </div>
       </header>
 
-      <main id="top" className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8">
-        <div className="max-w-3xl">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Turn a vague project request into a clear brief.</h1>
-          <p className="mt-3 text-base text-slate-600">
-            Paste what the client sent. BriefReady separates what is <b className="text-emerald-700">confirmed</b> from what is{" "}
-            <b className="text-amber-700">unclear</b> and what is <b className="text-rose-700">missing</b>, quotes the client's own words, and never
-            presents a guess as a fact.
+      <div id="top" className="bg-[#f05a24]">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 pb-10 pt-4 sm:gap-14 sm:pb-14">
+        <div className="rise max-w-4xl pb-2 pt-8 sm:pt-20">
+          <h1 className="text-[2.8rem] font-bold leading-[0.98] tracking-[-0.05em] text-[#0e0a07] sm:text-[6rem]">
+            Vague request in.
+            <br />
+            <span className="text-[#0e0a07]/55">Clear brief out.</span>
+          </h1>
+          <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#0e0a07]/80 sm:text-xl">
+            Paste what the client sent. BriefReady separates what is <b className="font-semibold text-[#0e0a07]">confirmed</b> from what is{" "}
+            <b className="font-semibold text-[#0e0a07]">unclear</b> and what is <b className="font-semibold text-[#0e0a07]">missing</b>, and never presents a guess as a fact.
           </p>
         </div>
 
@@ -245,15 +247,15 @@ export default function BriefReadyApp() {
               Clear
             </Button>
             <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-              <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
+              <input type="checkbox" checked={useAi} onChange={(e) => setUseAi(e.target.checked)} className="h-4 w-4 rounded border-slate-400 accent-[#f05a24]" />
               Add an AI reading pass
             </label>
             <span className="text-xs text-slate-500">
-              {text.length}/{MAX} · Ctrl+Enter to review
+              <span className="font-mono">{text.length}/{MAX}</span> · Ctrl+Enter to review
             </span>
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-slate-500">Try an example</span>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-500">Try an example</span>
             {EXAMPLES.map((ex) => (
               <button
                 key={ex.id}
@@ -262,13 +264,17 @@ export default function BriefReadyApp() {
                   setText(ex.text);
                   run(ex.text);
                 }}
-                className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="rounded-full border border-orange-600/30 bg-orange-600/[0.06] px-3.5 py-1.5 text-xs font-medium text-orange-700 transition hover:bg-orange-600 hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600"
               >
                 {ex.title}
               </button>
             ))}
           </div>
         </Section>
+      </div>
+      </div>
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-5 pb-16 pt-8 sm:gap-8">
 
         {hasResult && outputs && (
           <>
@@ -278,22 +284,22 @@ export default function BriefReadyApp() {
               title="Review"
               hint="Highlighted words are quoted from the original. Click a card or a highlight to find it."
               actions={
-                <span className="text-sm text-slate-600" aria-live="polite">
+                <span className="font-mono text-xs text-slate-600" aria-live="polite">
                   {counts.confirmed} confirmed, {counts.unclear} unclear, {counts.missing} missing
                 </span>
               }
             >
-              <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="mb-6 rounded-xl border border-orange-600/25 bg-orange-600/[0.05] p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <p className="text-sm font-medium text-slate-900">
-                    Brief readiness: <span className="text-lg font-bold text-indigo-700">{score.percent}%</span>
+                    Brief readiness <span className="ml-2 text-4xl font-semibold tabular-nums tracking-[-0.04em] text-orange-600">{score.percent}%</span>
                   </p>
                   <p className="text-xs text-slate-500">
                     {score.settled} of {score.total} points need no follow-up
                   </p>
                 </div>
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={score.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Brief readiness">
-                  <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${score.percent}%` }} />
+                <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow={score.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Brief readiness">
+                  <div className="h-full rounded-full bg-[#f05a24] transition-all duration-700 ease-out" style={{ width: `${score.percent}%` }} />
                 </div>
                 {areas.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1.5">
@@ -301,7 +307,7 @@ export default function BriefReadyApp() {
                       <span
                         key={a.key}
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${
-                          a.status === "settled" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-amber-50 text-amber-800 ring-amber-200"
+                          a.status === "settled" ? "bg-orange-600/10 text-orange-700 ring-orange-600/30" : "text-slate-500 ring-slate-200"
                         }`}
                       >
                         {a.status === "settled" ? "\u2713" : "\u2022"} {a.label}
@@ -329,7 +335,7 @@ export default function BriefReadyApp() {
               </p>
               <ReviewColumns items={items} activeId={active} onPick={pick} onRemove={remove} />
               {stale && (
-                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-amber-400/10 p-3 text-sm text-amber-300 ring-1 ring-amber-400/30">
                   The review changed after you edited the brief. Your edits are kept.
                   <Button onClick={() => rebuild(analyzed, items)}>Rebuild the brief from the review (replaces edits)</Button>
                 </div>
@@ -337,6 +343,7 @@ export default function BriefReadyApp() {
             </Section>
 
             <Section
+              tone="orange"
               id="brief"
               step={3}
               title="Brief"
@@ -362,6 +369,7 @@ export default function BriefReadyApp() {
             </Section>
 
             <Section
+              tone="orange"
               id="questions"
               step={5}
               title="Questions for the client"
@@ -391,14 +399,14 @@ export default function BriefReadyApp() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-5 text-xs text-slate-500">
+      <footer className="bg-[#f05a24]">
+        <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-[#0e0a07]/80">
           Your request and edits stay in this browser (local storage). Nothing is saved on the server. If the AI pass is on, the pasted text is sent to
           the review API and to an open-weight model hosted on Groq for that one request. The model can only add a point if it quotes your text exactly.
         </div>
       </footer>
 
-      <div aria-live="polite" role="status" className={`pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg transition ${toast ? "opacity-100" : "opacity-0"}`}>
+      <div aria-live="polite" role="status" className={`pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-slate-900 px-5 py-2.5 text-sm text-black shadow-xl ring-1 ring-white/10 transition ${toast ? "opacity-100" : "opacity-0"}`}>
         {toast}
       </div>
     </div>
