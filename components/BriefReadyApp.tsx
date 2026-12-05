@@ -439,8 +439,9 @@ export default function BriefReadyApp() {
 
       <footer className="bg-[#f05a24]">
         <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-[#0e0a07]/80">
-          Your request and edits stay in this browser (local storage). Nothing is saved on the server. If the AI pass is on, the pasted text is sent to
-          the review API and to an open-weight model hosted on Groq for that one request. The model can only add a point if it quotes your text exactly.
+          Your request and edits stay in this browser (local storage). Nothing is saved on the server. Attached files are read in your browser and are never
+          uploaded. If the AI pass is on, only the text in the request box (including text extracted from an attached file) is sent to the review API and to
+          Mistral, with Groq as a fallback if Mistral fails, for that one request. The model can only add a point if it quotes your text exactly.
         </div>
       </footer>
 
