@@ -36,13 +36,13 @@ type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "pri
 
 export function Button({ variant = "ghost", className = "", ...p }: BtnProps) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+    "inline-flex items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold transition active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0e0a07] disabled:cursor-not-allowed disabled:opacity-40";
   const styles = {
-    primary: "bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm",
-    ghost: "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
+    primary: "bg-[#f05a24] text-black hover:bg-[#ff7a3d]",
+    ghost: "border border-orange-600/40 bg-orange-600/[0.06] text-orange-700 hover:bg-orange-600/15",
     quiet: "text-slate-600 hover:bg-slate-100",
   }[variant];
-  return <button type="button" className={`${base} ${styles} ${className}`} {...p} />;
+  return <button type="button" className={`${base} ${styles} btn-${variant} ${className}`} {...p} />;
 }
 
 export function AutoTextarea({
@@ -74,7 +74,7 @@ export function AutoTextarea({
       rows={minRows}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 ${className}`}
+      className={`w-full resize-none rounded-xl border border-slate-200 bg-[#0e0a07] px-4 py-3 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-4 focus:ring-[#f05a24]/15 ${className}`}
       {...rest}
     />
   );
@@ -86,6 +86,7 @@ export function Section({
   title,
   hint,
   actions,
+  tone = "dark",
   children,
 }: {
   id: string;
@@ -93,23 +94,24 @@ export function Section({
   title: string;
   hint?: string;
   actions?: React.ReactNode;
+  tone?: "dark" | "orange";
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section id={id} aria-labelledby={`${id}-h`} className={`${tone === "orange" ? "tone-orange" : "panel"} scroll-mt-20 rounded-2xl p-5 sm:p-8`}>
+      <div className="mb-6 grid gap-x-5 gap-y-2 sm:grid-cols-[2.25rem_1fr_auto]">
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-600/10 font-mono text-xs font-semibold tabular-nums text-orange-700 ring-1 ring-orange-600/30" aria-hidden>
+          {String(step).padStart(2, "0")}
+        </span>
         <div>
-          <h2 id={`${id}-h`} className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white" aria-hidden>
-              {step}
-            </span>
+          <h2 id={`${id}-h`} className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-slate-900 sm:text-[1.65rem]">
             {title}
           </h2>
-          {hint && <p className="mt-1 text-sm text-slate-600">{hint}</p>}
+          {hint && <p className="mt-1 max-w-2xl text-sm text-slate-600">{hint}</p>}
         </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-start gap-2">{actions}</div>}
       </div>
-      {children}
+      <div className="sm:pl-14">{children}</div>
     </section>
   );
 }
