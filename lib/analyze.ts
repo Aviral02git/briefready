@@ -141,6 +141,8 @@ export function analyze(rawText: string): Item[] {
     if (!first) continue;
     // "online store" also contains "store"; do not double count web-app words inside an ecommerce phrase.
     if (d.key === "web-app" && delivered.has("ecommerce")) continue;
+    // A generic word ("app") already consumed by a specific phrase ("mobile app", "web app") is not a second deliverable.
+    if (c.overlapsAny(first, (i) => i.category === "deliverable")) continue;
     delivered.add(d.key);
     delivKinds.push(...d.topics);
     c.add("confirmed", "deliverable", d.name, "Named as something to build or deliver.", {
@@ -220,6 +222,7 @@ export function analyze(rawText: string): Item[] {
     /\bby (?:tomorrow|tonight|today)\b/gi,
     /\b(?:by |before |in )?(?:the )?(?:next|this|coming) (?:week|month|quarter|year)\b/gi,
     /\b(?:agle?|agla|agli|is)\s+(?:haft[ae]|mahin[ae]|saal)(?:\s+(?:tak|mein|me))?\b/gi,
+    /\b(?:by|before|until|around|after)\s+(?:diwali|holi|eid(?:[\s-]*ul?[\s-]*(?:fitr|adha|azha))?|bakrid|christmas|x[- ]?mas|new year(?:'?s)?(?: eve)?|navratri?|dussehra|dussera|dasara|rakhi|raksha\s+bandhan|pongal|onam|ganesh\s+chaturthi|independence day|republic day|black friday|valentine'?s day)\b/gi,
   ];
   const seenTime = new Set<string>();
   for (const re of timelinePatterns) {
@@ -228,7 +231,7 @@ export function analyze(rawText: string): Item[] {
       const k = h.quote.toLowerCase();
       if (seenTime.has(k)) continue;
       seenTime.add(k);
-      const relative = /next|this|coming|tomorrow|tonight|today|end of|within|in \w+ (?:days?|weeks?|months?)|agle?|agla|agli|is (?:haft[ae]|mahin[ae])/i.test(h.quote);
+      const relative = /next|this|coming|tomorrow|tonight|today|end of|within|in \w+ (?:days?|weeks?|months?)|agle?|agla|agli|is (?:haft[ae]|mahin[ae])|diwali|holi|eid|bakrid|christmas|x[- ]?mas|new year|navratri?|dussehra|dussera|dasara|rakhi|raksha bandhan|pongal|onam|chaturthi|independence day|republic day|black friday|valentine/i.test(h.quote);
       c.add(
         "confirmed",
         "timeline",
@@ -246,6 +249,7 @@ export function analyze(rawText: string): Item[] {
     /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|thousand)\b)?\s*(?:-|–|—|to|se)\s*\d[\d,]*(?:\.\d+)?\s?(?:₹|rs\.?|inr|k|lakhs?|lacs?|crores?|m|million|rupees?|rupay|rupyee|dollars|usd|eur|euros|bucks)\b/gi,
     /(?:₹|rs\.?|inr|\$|usd|eur|€|£)\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|m|million|crores?|thousand)\b)?/gi,
     /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:k|lakhs?|lacs?|thousand)\b)?\s?(?:rupees?|rupay|rupyee|dollars|usd|inr|eur|euros|bucks)\b/gi,
+    /\b\d[\d,]*(?:\.\d+)?\s?(?:k|lakhs?|lacs?|thousand)\s*(?:tak|max(?:imum)?)\b/gi,
   ];
   for (const re of budgetPatterns) {
     for (const h of matches(text, re)) {
@@ -368,6 +372,10 @@ function addMissing(text: string, c: Collector, ctx: Ctx) {
     m("acceptance", "No definition of done", "Nothing says how you will both know it is finished and working.", "How will we know it is done and successful? For example, a list of outcomes you will check before approving.", 1);
   }
 
+  if (kinds.has("app") && !kinds.has("mobile") && !mentions(/\b(?:ios|android|web app|web application|browser|responsive|pwa|progressive web|cross-platform|both platforms|website)\b/i)) {
+    m("technology", "App platform not chosen", "An app was requested without saying whether it is a web app, a mobile app, or both. That choice changes the whole build.", "Should this be a web app (runs in the browser), a mobile app (iOS/Android), or both?", 1);
+  }
+
   const needsPlatform = ["website", "webapp", "ecommerce", "backend", "data", "mobile"].some((k) => kinds.has(k));
   if (needsPlatform && !has("technology")) {
     if (kinds.has("mobile") && !mentions(/\b(?:ios|android|cross-platform|both platforms)\b/i)) {
@@ -381,7 +389,7 @@ function addMissing(text: string, c: Collector, ctx: Ctx) {
     m("audience", "Audience not described", "Nothing says who will use it or what the business does.", "Who is this for, and what does your business do?", 2);
   }
 
-  const designKinds = ["website", "webapp", "ecommerce", "mobile", "design", "logo"];
+  const designKinds = ["website", "webapp", "ecommerce", "mobile", "app", "design", "logo"];
   if (designKinds.some((k) => kinds.has(k)) && !mentions(/\b(?:figma|mock-?ups?|brand (?:colou?rs?|guidelines)|style guide|colou?r(?:s| palette)?|font|references?|examples? (?:sites?|websites?)|inspiration)\b/i) && !unclearIn("design")) {
     m("design", "No design direction", "No colours, brand assets, mockups or reference sites are given.", "Do you have a logo, brand colours or mockups, or examples of sites you like?", 2);
   } else if (designKinds.some((k) => kinds.has(k)) && unclearIn("design")) {
@@ -397,7 +405,7 @@ function addMissing(text: string, c: Collector, ctx: Ctx) {
     m("revisions", "Revision rounds not stated", "No limit on changes after the first version.", "How many rounds of changes are included before it counts as finished?", 3);
   }
 
-  if (["website", "webapp", "ecommerce", "mobile", "backend"].some((k) => kinds.has(k)) && !mentions(/\b(?:host(?:ing)?|domain|maintenance|maintain|support after|deploy|go live|launch support)\b/i)) {
+  if (["website", "webapp", "ecommerce", "mobile", "app", "backend"].some((k) => kinds.has(k)) && !mentions(/\b(?:host(?:ing)?|domain|maintenance|maintain|support after|deploy|go live|launch support)\b/i)) {
     m("hosting", "Hosting, domain and upkeep not covered", "Nothing says who hosts it, who owns the domain, or who maintains it after launch.", "Who will handle hosting and the domain, and do you need support after launch?", 3);
   }
 

@@ -91,7 +91,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     priority: 3,
   },
   {
-    re: /\b(?:etc\.?|and so on|and more|and stuff|and things|and everything|whatever|something like|stuff|things|wagera|wagaira|vagaira|wagairah|aur bhi)\b/gi,
+    re: /\b(?:etc\.?|and so on|and more(?=\s*(?:[.,;!]|$))|and stuff|and things|and everything|whatever|something like|stuff|things|wagera|wagaira|vagaira|wagairah|aur bhi)\b/gim,
     term: "open-ended list",
     category: "scope",
     note: "The list stops without saying what else is included.",
@@ -116,7 +116,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     priority: 1,
   },
   {
-    re: /\b(?:sasta|sasti|saste|mehnga|mehngi|mehnge|kam\s+(?:budget|paise|kharcha)|budget\s+(?:kam|bahut kam|zyada nahi|nahi)\b|zyada\s+(?:paise|kharcha|budget|paisa)\s+nahi)\b/gi,
+    re: /\b(?:sasta|sasti|saste|mehnga|mehngi|mehnge|kam\s+(?:budget|paise|kharcha)|budget\s+(?:(?:thoda|bahut|kaafi)\s+)?(?:kam|zyada nahi|nahi)\b|zyada\s+(?:paise|kharcha|budget|paisa)\s+nahi)\b/gi,
     term: "price feeling (Hinglish)",
     category: "budget",
     note: "A price feeling, not a number.",
@@ -149,8 +149,8 @@ export const VAGUE_TERMS: VagueTerm[] = [
   },
 ];
 
-/** Brand references need case-sensitive matching: "like Uber", "similar to Airbnb". */
-export const BRAND_REFERENCE = /\b(?:like|similar to|as good as|clone of|just like|same as|inspired by)\s+(?:the\s+)?(?:[A-Z][\w]*(?:\.[a-z]{2,4})?(?:[ ][A-Z][\w]*)?)/g;
+/** Brand references need the brand in capitals: "like Uber", "Same as Practo". Cue words match any case; the brand still requires a capital letter so ordinary words never match. */
+export const BRAND_REFERENCE = /\b(?:[Ll]ike|[Ss]imilar to|[Aa]s good as|[Cc]lone of|[Jj]ust like|[Ss]ame as|[Ii]nspired by)\s+(?:the\s+)?(?:[A-Z][\w]*(?:\.[a-z]{2,4})?(?:[ ][A-Z][\w]*)?)/g;
 
 /** All-caps shouting variant: "AN APP LIKE ZOMATO". Brand part still requires capitals so ordinary words never match. */
 export const BRAND_REFERENCE_CAPS = /\b(?:LIKE|SIMILAR TO|CLONE OF|SAME AS)\s+(?:THE\s+)?([A-Z]{2,}[\w.]*)/g;
@@ -176,8 +176,14 @@ export const DELIVERABLES: DeliverablePattern[] = [
   {
     key: "mobile-app",
     name: "Mobile app",
-    re: /\b(?:mobile app(?:lication)?|android app|ios app|iphone app|android and ios|ios and android)\b|\b(?:an?|the|my|ek|hamare liye ek)\s+app\b/i,
+    re: /\b(?:mobile app(?:lication)?|android app|ios app|iphone app|android and ios|ios and android)\b/i,
     topics: ["mobile"],
+  },
+  {
+    key: "app",
+    name: "App",
+    re: /\b(?:app|application)\b/i,
+    topics: ["app"],
   },
   {
     key: "web-app",

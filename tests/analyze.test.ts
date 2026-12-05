@@ -230,3 +230,69 @@ describe("Hinglish (romanized Hindi-English) requests", () => {
     expect(find(text, "confirmed", "budget").some((i) => /5000/.test(i.quote!))).toBe(true);
   });
 });
+
+describe("tester bug reports (Dec 5)", () => {
+  it("reads festival and relative dates as deadlines: 'before Diwali'", () => {
+    const text = "We need the landing page ready before Diwali.";
+    const timeline = find(text, "confirmed", "timeline");
+    expect(timeline.some((i) => /diwali/i.test(i.quote!))).toBe(true);
+    expect(timeline.every((i) => /relative/i.test(i.note))).toBe(true);
+    expect(find(text, "missing", "timeline").some((i) => i.title === "No deadline")).toBe(false);
+  });
+  it("reads more festivals and holiday dates", () => {
+    for (const t of ["launch by Eid", "ready before Christmas", "live before New Year", "around Black Friday"]) {
+      expect(find(t, "confirmed", "timeline").length).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it("reads 'k tak' budgets: '5k tak'", () => {
+    const text = "Budget 5k tak hai, usse zyada nahi.";
+    expect(find(text, "confirmed", "budget").some((i) => /5k/.test(i.quote!))).toBe(true);
+    expect(find(text, "missing").some((i) => i.title === "No budget")).toBe(false);
+  });
+  it("reads 'max' budgets too", () => {
+    expect(find("Can spend 20k max.", "confirmed", "budget").some((i) => /20k/.test(i.quote!))).toBe(true);
+  });
+  it("flags capitalised brand references: 'Same as Practo but better'", () => {
+    const text = "Same as Practo but better, for dental clinics.";
+    const unclear = find(text, "unclear");
+    expect(unclear.some((i) => /reference to another product/i.test(i.title) && /Practo/.test(i.quote!))).toBe(true);
+  });
+  it("still flags lowercase references and does not flag ordinary words", () => {
+    expect(find("like Swiggy", "unclear").some((i) => /Swiggy/.test(i.quote!))).toBe(true);
+    expect(find("we like simple designs", "unclear").filter((i) => /reference/i.test(i.title)).length).toBe(0);
+  });
+  it("does not call a bare 'app' a mobile app: platform must be asked", () => {
+    const text = "Need an app for my dental clinic where patients can book appointments. Budget 40k tak, before Diwali.";
+    const confirmed = find(text, "confirmed");
+    expect(confirmed.some((i) => i.category === "deliverable" && i.title === "Mobile app")).toBe(false);
+    expect(confirmed.some((i) => i.category === "deliverable" && i.title === "App")).toBe(true);
+    expect(find(text, "missing", "technology").some((i) => i.title === "App platform not chosen")).toBe(true);
+  });
+  it("does not ask for the app platform when it is stated", () => {
+    const text = "Need an Android app for my clinic.";
+    expect(find(text, "confirmed").some((i) => i.title === "Mobile app")).toBe(true);
+    expect(find(text, "missing").some((i) => i.title === "App platform not chosen")).toBe(false);
+  });
+  it("'mobile app' and 'web app' are not double counted as a generic app", () => {
+    const text = "Build a mobile app and a web app.";
+    const delivs = find(text, "confirmed", "deliverable");
+    expect(delivs.filter((i) => i.title === "App").length).toBe(0);
+    expect(delivs.some((i) => i.title === "Mobile app")).toBe(true);
+    expect(delivs.some((i) => i.title === "Web application")).toBe(true);
+  });
+});
+
+describe("edge regressions from tester inputs", () => {
+  it("'smoother and more modern' is not an open-ended list", () => {
+    const text = "Make the onboarding smoother and more modern. Need it ASAP.";
+    const unclear = find(text, "unclear");
+    expect(unclear.some((i) => i.quote === "and more")).toBe(false);
+    expect(unclear.some((i) => /modern/i.test(i.quote!))).toBe(true);
+  });
+  it("trailing 'and more.' still flags", () => {
+    expect(find("I need login, search and more.", "unclear").some((i) => /and more/.test(i.quote!))).toBe(true);
+  });
+  it("'budget thoda kam hai' is a price feeling", () => {
+    expect(find("Budget thoda kam hai, 8k tak chalega.", "unclear").some((i) => /thoda kam/i.test(i.quote!))).toBe(true);
+  });
+});
