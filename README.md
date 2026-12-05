@@ -1,7 +1,5 @@
 # BriefReady
 
-[![CI](https://github.com/Aviral02git/briefready/actions/workflows/ci.yml/badge.svg)](https://github.com/Aviral02git/briefready/actions/workflows/ci.yml)
-
 Paste a vague project request and get a draft brief you can edit and send.
 
 BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send. A **brief readiness** score at the top of the review shows the share of points that need no follow-up, with a chip per decision area (deadline, budget, design, hosting, payment terms, ...) that is settled or still open.
