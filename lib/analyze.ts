@@ -1,4 +1,4 @@
-import { BRAND_REFERENCE, DELIVERABLES, FEATURES, NUMBER_WORDS, TECH, VAGUE_TERMS } from "./lexicon";
+import { BRAND_REFERENCE, BRAND_REFERENCE_CAPS, DELIVERABLES, FEATURES, NUMBER_WORDS, TECH, VAGUE_TERMS } from "./lexicon";
 import { overlaps } from "./quote";
 import type { Category, Item, Label, Priority } from "./types";
 
@@ -101,6 +101,22 @@ export function analyze(rawText: string): Item[] {
     }
   }
   for (const h of matches(text, BRAND_REFERENCE)) {
+    const key = h.quote.toLowerCase();
+    if (seenVague.has(key)) continue;
+    seenVague.add(key);
+    c.add(
+      "unclear",
+      "scope",
+      `Reference to another product: "${h.quote}"`,
+      "Naming a product does not say which parts to copy: look, features, flow or business model.",
+      {
+        hit: h,
+        question: `You mentioned "${h.quote}". Which specific parts should we match (look, features, user flow)? Please list the top 3.`,
+        priority: 1,
+      },
+    );
+  }
+  for (const h of matches(text, BRAND_REFERENCE_CAPS)) {
     const key = h.quote.toLowerCase();
     if (seenVague.has(key)) continue;
     seenVague.add(key);
@@ -385,6 +401,14 @@ function addMissing(text: string, c: Collector, ctx: Ctx) {
 
   if (hasDeliverable && !mentions(/\b(?:milestone|advance|upfront|deposit|invoice|paid|payment terms|50%|half)\b/i)) {
     m("payment", "Payment terms and approvals not stated", "Nothing says how payment works or who approves each stage.", "How should payment work (advance, milestones), and who signs off on each stage?", 3);
+  }
+
+  if (hasDeliverable && !mentions(/\b(?:don't need|do not need|no need for|not included|out of scope|exclud\w+|except for|nothing else)\b/i)) {
+    m("scope", "No exclusions stated", "Nothing says what is explicitly not part of the work. Unnamed exclusions are where scope creep starts.", "Is anything explicitly out of scope for this project? Naming it now avoids disputes later.", 3);
+  }
+
+  if (mentions(/\b(?:redesign|revamp|rework|improve|upgrade|update|fix|moderni[sz]e|refresh)\b/i) && !mentions(/https?:\/\/|\bwww\.|\b(?:current|existing|old)\s+(?:site|website|app|logo|page)\s+(?:is|at|link)\b/i)) {
+    m("content", "Current version not shared", "The request asks to improve something existing but gives no link or access to it.", "Can you share the link or files for the current version, and say what you dislike about it?", 1);
   }
 
   // Context specific decisions.

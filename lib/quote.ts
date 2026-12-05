@@ -6,6 +6,15 @@
 
 const WS = /\s+/g;
 
+/** Curly quotes, dashes and ellipses the model may substitute. One char for one char, so offsets stay exact. */
+function punct(s: string): string {
+  return s
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2012\u2013\u2014\u2015]/g, "-")
+    .replace(/\u2026/g, ".");
+}
+
 function normalizeWithMap(text: string): { norm: string; map: number[] } {
   const chars: string[] = [];
   const map: number[] = [];
@@ -20,7 +29,7 @@ function normalizeWithMap(text: string): { norm: string; map: number[] } {
       }
       prevSpace = true;
     } else {
-      chars.push(ch.toLowerCase());
+      chars.push(punct(ch).toLowerCase());
       map.push(i);
       prevSpace = false;
     }
@@ -36,7 +45,7 @@ export interface QuoteMatch {
 
 /** Finds `quote` inside `text` ignoring case and whitespace differences. Returns the exact original slice. */
 export function locateQuote(text: string, quote: string): QuoteMatch | null {
-  const q = quote.replace(WS, " ").trim().toLowerCase();
+  const q = punct(quote.replace(WS, " ").trim().toLowerCase());
   if (q.length < 2) return null;
   const { norm, map } = normalizeWithMap(text);
   const idx = norm.indexOf(q);

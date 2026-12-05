@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../lib/analyze";
+import { locateQuote } from "../lib/quote";
 import { coverage, readiness } from "../lib/score";
 import type { Item } from "../lib/types";
 
@@ -41,6 +42,50 @@ describe("coverage", () => {
   it("groups features and scope into one area", () => {
     const areas = coverage([item("confirmed", "feature"), item("confirmed", "scope")]);
     expect(areas.find((a) => a.key === "scope")?.status).toBe("settled");
+  });
+});
+
+describe("quote punctuation normalisation", () => {
+  it("matches curly quotes against straight ones, both ways, and returns the original slice", () => {
+    const text = "It should feel \u201Cpremium\u201D, not cheap";
+    const m = locateQuote(text, '"premium"');
+    expect(m?.quote).toBe("\u201Cpremium\u201D");
+    expect(locateQuote("said it's fine", "it\u2019s fine")?.quote).toBe("it's fine");
+  });
+  it("matches em dashes against hyphens", () => {
+    expect(locateQuote("a store \u2014 online only", "store - online")?.quote).toBe("store \u2014 online");
+  });
+});
+
+describe("references outside the message", () => {
+  it("flags 'as discussed' as unclear", () => {
+    const items = analyze("Build the site as discussed. Budget is 50,000 rupees.");
+    const ext = items.find((i) => i.title === '"as discussed" is vague');
+    expect(ext?.label).toBe("unclear");
+    expect(ext?.quote).toBe("as discussed");
+  });
+  it("flags comparisons with no baseline", () => {
+    const items = analyze("Make the checkout faster than it is now, please.");
+    expect(items.some((i) => i.label === "unclear" && i.category === "quality")).toBe(true);
+  });
+});
+
+describe("new missing-decision checks", () => {
+  it("asks for exclusions when a deliverable is named but nothing is ruled out", () => {
+    const items = analyze("I need a logo for my cafe.");
+    expect(items.some((i) => i.label === "missing" && i.title === "No exclusions stated")).toBe(true);
+  });
+  it("does not ask for exclusions when the request rules something out", () => {
+    const items = analyze("I need a logo for my cafe. I don't need stationery or a menu board.");
+    expect(items.some((i) => i.title === "No exclusions stated")).toBe(false);
+  });
+  it("asks for the current version on a redesign with no link", () => {
+    const items = analyze("Please redesign my website, it looks dated.");
+    expect(items.some((i) => i.label === "missing" && i.title === "Current version not shared")).toBe(true);
+  });
+  it("does not ask when the current version is linked", () => {
+    const items = analyze("Please redesign my website https://bakery.example.in, it looks dated.");
+    expect(items.some((i) => i.title === "Current version not shared")).toBe(false);
   });
 });
 

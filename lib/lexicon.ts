@@ -23,7 +23,7 @@ export const VAGUE_TERMS: VagueTerm[] = [
     priority: 2,
   },
   {
-    re: /\b(?:clean|sleek|stylish|elegant|beautiful|attractive|pretty|nice[- ]looking|good[- ]looking|eye[- ]catching|trendy|fresh|premium|polished|creative|unique|professional|high[- ]quality|wow)\b/gi,
+    re: /\b(?:clean|sleek|stylish|elegant|beautiful|attractive|pretty|nice[- ]looking|good[- ]looking|eye[- ]catching|trendy|fresh|premium|polished|creative|unique|professional|high[- ]quality|wow|trustworthy|classy|fancy|aesthetic|gorgeous|stunning|slick|cool)\b/gi,
     term: "style word",
     category: "design",
     note: "A taste word. It does not say what the result should look like.",
@@ -106,10 +106,29 @@ export const VAGUE_TERMS: VagueTerm[] = [
     question: (q) => `How many exactly for "${q}"?`,
     priority: 2,
   },
+  {
+    re: /\b(?:as discussed|as we discussed|as discussed earlier|as usual|the usual|same as (?:last time|before|always|usual)|as before|like last time|like always|like I (?:said|mentioned)|as I (?:said|mentioned)|you know what I mean|you know the drill|as agreed)\b/gi,
+    term: "outside context",
+    category: "other",
+    note: "Refers to an earlier conversation or habit that is not in this message. Whoever reads only this request cannot know what it means.",
+    question: (q) => `You wrote "${q}". Can you spell out the details here so nothing depends on memory or older chats?`,
+    priority: 1,
+  },
+  {
+    re: /\b(?:better|faster|cheaper|easier|cleaner|nicer|prettier|lighter|simpler|bigger|smaller|more modern|more professional|more engaging|more attractive)\s+than\s+(?:it|this|that|now|before|currently)\b|\b(?:better|faster|cheaper|easier|cleaner|nicer)\s+than\s+the\s+(?:current|existing|old)\b/gi,
+    term: "comparison without a baseline",
+    category: "quality",
+    note: "A comparison that never says what it is measured against, so the target cannot be checked.",
+    question: (q) => `You said "${q}". Compared to what exactly, and how will we measure the improvement?`,
+    priority: 2,
+  },
 ];
 
 /** Brand references need case-sensitive matching: "like Uber", "similar to Airbnb". */
 export const BRAND_REFERENCE = /\b(?:like|similar to|as good as|clone of|just like|same as|inspired by)\s+(?:the\s+)?(?:[A-Z][\w]*(?:\.[a-z]{2,4})?(?:[ ][A-Z][\w]*)?)/g;
+
+/** All-caps shouting variant: "AN APP LIKE ZOMATO". Brand part still requires capitals so ordinary words never match. */
+export const BRAND_REFERENCE_CAPS = /\b(?:LIKE|SIMILAR TO|CLONE OF|SAME AS)\s+(?:THE\s+)?([A-Z]{2,}[\w.]*)/g;
 
 export interface NamedPattern {
   key: string;

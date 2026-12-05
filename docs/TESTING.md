@@ -1,6 +1,6 @@
 # Testing
 
-`npm test` runs 45 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`):
+`npm test` runs 71 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`):
 
 - the example from the problem statement ("Build a modern website quickly") gives the expected result
 - details stated in a request (budget, date, count, technology, who does what) are confirmed, and are not reported as missing
@@ -10,17 +10,21 @@
 - 300 random requests never throw and keep every quote verifiable; empty, whitespace and very long input are handled
 - readiness is the share of points that need no follow-up; decision areas are settled only when every point in them is confirmed
 - emails, phone numbers and links shared in the request are confirmed with quotes; budgets and dates are never read as phone numbers
+- quotes still verify when the model substitutes curly quotes, em dashes or ellipses; the returned quote is always the original slice
+- references to outside context ("as discussed", "same as last time") are flagged unclear; comparisons without a baseline ("faster than it is now") are too
+- a redesign request with no link raises "Current version not shared"; a request with no exclusions raises "No exclusions stated"
+- 13 hostile inputs (emoji, HTML injection, markdown, all-caps, Hinglish, blank, digit soup, repeated text, code paste) never throw, keep every quote verifiable and still derive outputs
 
 ## Example requests (`npx tsx tests/eval.ts`)
 
 | Request | Confirmed | Unclear | Missing | Questions | Quotes verified |
 |---|---|---|---|---|---|
-| Modern website, quickly | 1 | 2 | 10 | 9 | 3/3 |
-| Bakery online store | 11 | 5 | 4 | 7 | 16/16 |
-| Fitness app, ASAP | 6 | 5 | 7 | 9 | 11/11 |
-| Logo for a cafe | 4 | 1 | 4 | 4 | 5/5 |
-| Sales dashboard | 4 | 1 | 7 | 6 | 5/5 |
-| Casual chat message | 4 | 2 | 8 | 7 | 6/6 |
+| Modern website, quickly | 1 | 2 | 11 | 9 | 3/3 |
+| Bakery online store | 11 | 5 | 5 | 7 | 16/16 |
+| Fitness app, ASAP | 6 | 5 | 8 | 9 | 11/11 |
+| Logo for a cafe | 4 | 1 | 5 | 4 | 5/5 |
+| Sales dashboard | 4 | 1 | 8 | 6 | 5/5 |
+| Casual chat message | 4 | 2 | 9 | 7 | 6/6 |
 
 ## User testing
 
