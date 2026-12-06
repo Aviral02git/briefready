@@ -52,6 +52,12 @@ Next.js (App Router), TypeScript, Tailwind CSS, Vitest. No database. Deployed on
 
 Template: the project was started from `create-next-app` and nothing else was reused.
 
+## Planned for Round 3
+
+1. **Thread intelligence.** First building block: a browser-local brief history, so past reviews can be listed, reopened and deleted (local storage, no account). On top of it, paste an entire client thread and BriefReady attributes every statement to its message and speaker, surfacing changes of mind and contradictions with the conflicting lines quoted side by side.
+2. **Client answer link, full round-trip.** A link carries the open questions in its URL fragment; the client's replies paste back and mark each point Confirmed with the client's own words as the verified quote.
+3. **Re-review diff.** An updated request is compared against the saved review: prior Confirmed points stay, and questions open only for what is new or altered.
+
 ## Team
 
 - Aviral Mishra: product, rule engine, model pass, document extraction, tests, deployment, docs.

@@ -27,6 +27,8 @@ Every point is an `Item` (`lib/types.ts`): label (confirmed, unclear, missing), 
 
 **No server storage.** State lives in local storage. The API route is stateless, limits input to 12,000 characters and rate limits per IP so a shared free key is not drained.
 
+**Round 3 direction.** A browser-local brief history (local storage) is the storage foundation for thread intelligence: attributing every statement in a pasted client thread to its message and speaker, and surfacing changes of mind and contradictions across it. History keeps the no-database, nothing-on-the-server rule.
+
 ## Services, models and libraries
 
 - Next.js (App Router), React, TypeScript, Tailwind CSS. Template: `create-next-app`.
