@@ -41,6 +41,56 @@ function toNumber(w: string): number | null {
   return n ?? null;
 }
 
+const MONTH_NUM: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5,
+  jun: 6, june: 6, jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12,
+};
+
+function daysInMonth(month: number, year: number | null): number {
+  if (month === 2) {
+    if (year === null) return 29; // no year given: allow leap day
+    const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+    return leap ? 29 : 28;
+  }
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+/** True when a quoted date cannot exist on the calendar ("31 February 2027"). */
+export function impossibleDate(quote: string): boolean {
+  let m = quote.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)\b(?:\s*,?\s*(\d{4}))?/i);
+  if (m && MONTH_NUM[m[2].toLowerCase()]) {
+    const day = parseInt(m[1], 10);
+    const month = MONTH_NUM[m[2].toLowerCase()];
+    const year = m[3] ? parseInt(m[3], 10) : null;
+    if (day < 1 || day > daysInMonth(month, year)) return true;
+  }
+  m = quote.match(/\b([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*,?\s*(\d{4}))?/i);
+  if (m && MONTH_NUM[m[1].toLowerCase()]) {
+    const month = MONTH_NUM[m[1].toLowerCase()];
+    const day = parseInt(m[2], 10);
+    const year = m[3] ? parseInt(m[3], 10) : null;
+    if (day < 1 || day > daysInMonth(month, year)) return true;
+  }
+  const n = quote.match(/\b(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})\b/);
+  if (n) {
+    const a = parseInt(n[1], 10);
+    const b = parseInt(n[2], 10);
+    let year = parseInt(n[3], 10);
+    if (year < 100) year += 2000;
+    const validDM = b >= 1 && b <= 12 && a >= 1 && a <= daysInMonth(b, year);
+    const validMD = a >= 1 && a <= 12 && b >= 1 && b <= daysInMonth(a, year);
+    if (!validDM && !validMD) return true;
+  }
+  return false;
+}
+
+/** Clause-level negation right before a feature ("without a blog or contact form", "no blog"). */
+function negatedClause(text: string, start: number): RegExpMatchArray | null {
+  const before = text.slice(Math.max(0, start - 60), start);
+  return before.match(/\b(?:without|no|except|excluding|exclude[sd]?|not|don't|do not|free of|instead of|but not)\b[\w\s,()]*$/i);
+}
+
 class Collector {
   items: Item[] = [];
   private n = 0;
@@ -153,9 +203,29 @@ export function analyze(rawText: string): Item[] {
 
   // ---- Features.
   const featureKeys = new Set<string>();
+  const excludedFeatures: string[] = [];
   for (const f of FEATURES) {
     const first = [...matches(text, f.re)][0];
     if (!first) continue;
+    // A feature the client ruled out is an exclusion, not a confirmed feature.
+    const neg = negatedClause(text, first.start);
+    if (neg) {
+      excludedFeatures.push(f.key);
+      const tail = text.slice(first.end);
+      const stop = tail.search(/[.;!?\n]/);
+      const clauseEnd = stop >= 0 ? first.end + stop : text.length;
+      const h = trimClause(text, first.start - neg[0].length, clauseEnd);
+      if (/\b(?:maybe|later|phase\s*\w*|future|for now|not yet)\b/i.test(h.quote)) {
+        c.add("unclear", "scope", `Possibly excluded: ${f.name}`, "The wording excludes it, but hints it may only be for now.", {
+          hit: h,
+          question: `You said \"${h.quote}\". Is ${f.name.toLowerCase()} out of scope completely, or only for the first version?`,
+          priority: 2,
+        });
+      } else {
+        c.add("confirmed", "constraint", `Excludes: ${f.name}`, "Explicitly ruled out of the work.", { hit: h, priority: 2 });
+      }
+      continue;
+    }
     // Do not confirm a feature that sits inside a vague phrase.
     if (c.overlapsAny(first, (i) => i.label === "unclear")) continue;
     featureKeys.add(f.key);
@@ -198,6 +268,15 @@ export function analyze(rawText: string): Item[] {
     if (/^(?:a|an)$/i.test(h.m[1])) continue; // "a page" is not a count worth listing
     if (c.overlapsAny(h, (i) => i.label === "unclear")) continue;
     const noun = h.m[2].toLowerCase();
+    // An approximate count ("around 5 pages") is not settled scope.
+    if (/(?:around|about|approx(?:imately)?|roughly|almost|nearly|~|lagbhag)\s*$/i.test(text.slice(Math.max(0, h.start - 40), h.start))) {
+      c.add("unclear", "scope", `About ${h.m[1]} ${noun}`, "An approximate count was given, not a fixed one, and the items themselves are not named.", {
+        hit: h,
+        question: `You said about ${h.m[1]} ${noun}. Which ${noun} exactly are must-haves, and is the count fixed or a guess?`,
+        priority: 2,
+      });
+      continue;
+    }
     const isRev = /revision|round/.test(noun);
     const key = `${n} ${noun}`;
     if (seenCount.has(key)) continue;
@@ -232,6 +311,14 @@ export function analyze(rawText: string): Item[] {
       if (seenTime.has(k)) continue;
       seenTime.add(k);
       const relative = /next|this|coming|tomorrow|tonight|today|end of|within|in \w+ (?:days?|weeks?|months?)|agle?|agla|agli|is (?:haft[ae]|mahin[ae])|diwali|holi|eid|bakrid|christmas|x[- ]?mas|new year|navratri?|dussehra|dussera|dasara|rakhi|raksha bandhan|pongal|onam|chaturthi|independence day|republic day|black friday|valentine/i.test(h.quote);
+      if (impossibleDate(h.quote)) {
+        c.add("unclear", "timeline", `Timing: ${h.quote.trim()}`, "This date does not exist on the calendar, so it cannot be the confirmed deadline.", {
+          hit: h,
+          question: `You wrote \"${h.quote.trim()}\", which is not a real calendar date. Which date did you mean?`,
+          priority: 1,
+        });
+        continue;
+      }
       c.add(
         "confirmed",
         "timeline",
@@ -254,6 +341,30 @@ export function analyze(rawText: string): Item[] {
   for (const re of budgetPatterns) {
     for (const h of matches(text, re)) {
       if (c.overlapsAny(h, (i) => i.category === "budget")) continue;
+      // Bind the amount to its context: a past cost, a negation or an undecided budget is not a confirmed budget.
+      const before = text.slice(Math.max(0, h.start - 90), h.start);
+      const sentStart = Math.max(0, ...[".", "!", "?", "\n"].map((p) => text.lastIndexOf(p, h.start - 1) + 1));
+      let sentEnd = text.length;
+      for (const p of [".", "!", "?", "\n"]) {
+        const i = text.indexOf(p, h.end);
+        if (i >= 0) sentEnd = Math.min(sentEnd, i + 1);
+      }
+      const sentence = text.slice(sentStart, sentEnd);
+      const negated = /(?:\bnot\b|\bnever\b|n't)\s*$/i.test(before);
+      const historical =
+        /\b(?:old|previous|earlier|existing|former|last)\s+(?:website|site|app|logo|project|one|version)\b/i.test(before) ||
+        /\b(?:cost|paid|spent|charge[sd]?|quoted?)\b[\w\s]*$/i.test(before);
+      const undecided =
+        /\b(?:not decided|undecided|not fixed|not final|to be decided|tbd)\b/i.test(sentence) &&
+        !/\b(?:tak|max(?:imum)?|under|up\s*to|upto|at most)\b/i.test(h.quote);
+      if (negated || historical || undecided) {
+        c.add("unclear", "budget", `Amount mentioned: ${h.quote.trim()}`, "This amount reads as a past cost, a negation or an example, not the confirmed budget for this project.", {
+          hit: h,
+          question: `You mentioned \"${h.quote.trim()}\". Is that the budget for this project, or something else (for example a past cost)?`,
+          priority: 1,
+        });
+        continue;
+      }
       c.add("confirmed", "budget", `Budget: ${h.quote.trim()}`, "An amount was stated.", { hit: h, priority: 1 });
     }
   }
@@ -330,7 +441,7 @@ export function analyze(rawText: string): Item[] {
   }
 
   // ---- Missing decisions.
-  addMissing(text, c, { delivKinds, featureKeys, techNames });
+  addMissing(text, c, { delivKinds, featureKeys, techNames, excludedFeatures });
 
   return c.items;
 }
@@ -339,6 +450,7 @@ interface Ctx {
   delivKinds: string[];
   featureKeys: Set<string>;
   techNames: string[];
+  excludedFeatures: string[];
 }
 
 function addMissing(text: string, c: Collector, ctx: Ctx) {
@@ -413,7 +525,7 @@ function addMissing(text: string, c: Collector, ctx: Ctx) {
     m("payment", "Payment terms and approvals not stated", "Nothing says how payment works or who approves each stage.", "How should payment work (advance, milestones), and who signs off on each stage?", 3);
   }
 
-  if (hasDeliverable && !mentions(/\b(?:don't need|do not need|no need for|not included|out of scope|exclud\w+|except for|nothing else)\b/i)) {
+  if (hasDeliverable && ctx.excludedFeatures.length === 0 && !mentions(/\b(?:don't need|do not need|no need for|not included|out of scope|exclud\w+|except for|nothing else)\b/i)) {
     m("scope", "No exclusions stated", "Nothing says what is explicitly not part of the work. Unnamed exclusions are where scope creep starts.", "Is anything explicitly out of scope for this project? Naming it now avoids disputes later.", 3);
   }
 

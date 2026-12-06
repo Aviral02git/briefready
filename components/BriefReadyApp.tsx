@@ -30,7 +30,15 @@ interface Saved {
 export default function BriefReadyApp() {
   const [text, setText] = useState("");
   const [analyzed, setAnalyzed] = useState("");
-  const [items, setItems] = useState<Item[]>([]);
+  const [items, setItemsState] = useState<Item[]>([]);
+  const itemsRef = useRef<Item[]>([]);
+  const setItems = (next: Item[] | ((cur: Item[]) => Item[])) => {
+    setItemsState((cur) => {
+      const v = typeof next === "function" ? next(cur) : next;
+      itemsRef.current = v;
+      return v;
+    });
+  };
   const [outputs, setOutputs] = useState<Outputs | null>(null);
   const [dirty, setDirty] = useState(false);
   const [stale, setStale] = useState(false);
@@ -132,7 +140,8 @@ export default function BriefReadyApp() {
           setAiNote(data.dropped ? `AI pass found nothing new it could back with a quote (${data.dropped} unverified suggestion(s) dropped).` : "AI pass found nothing to add.");
           return;
         }
-        const merged = mergeAiItems(base, extra.map((e, k) => ({ ...e, id: `a${k + 1}` })));
+        // Merge into the CURRENT items so edits or deletions made while the AI call was in flight are kept.
+        const merged = mergeAiItems(itemsRef.current, extra.map((e, k) => ({ ...e, id: `a${k + 1}` })));
         setItems(merged);
         setAiNote(`AI pass added ${extra.length} point(s). Each one with a quote was checked against your text${data.dropped ? `; ${data.dropped} unverifiable suggestion(s) were dropped` : ""}.`);
         // Rebuild outputs unless the user has already started editing them.
@@ -183,7 +192,10 @@ export default function BriefReadyApp() {
     try {
       const r = await extractFile(file.name, new Uint8Array(await file.arrayBuffer()), room);
       setText((t) => `${t}${header}${r.text}`);
-      if (r.truncated) setFileNote("Only the first part of this file fit. Trim it or paste the key parts.");
+      const notes: string[] = [];
+      if (r.pageCapped && r.totalPages) notes.push(`This PDF has ${r.totalPages} pages; only the first 30 were read. Paste anything important from the rest.`);
+      if (r.truncated) notes.push("Only the first part of this file fit. Trim it or paste the key parts.");
+      if (notes.length) setFileNote(notes.join(" "));
     } catch (err) {
       setFileError(err instanceof Error ? err.message : "Could not read that file.");
     } finally {
@@ -288,6 +300,11 @@ export default function BriefReadyApp() {
               <span className="font-mono">{text.length}/{MAX_INPUT_CHARS}</span> · Ctrl+Enter to review
             </span>
           </div>
+          {useAi && (
+            <p className="mt-2 text-xs text-slate-500">
+              The AI pass sends the request text, including text extracted from an attachment, to Mistral (Groq as fallback) for this one review. Turn it off for a rules-only review. Your draft stays in this browser.
+            </p>
+          )}
           {fileError && <p className="mt-3 text-sm font-semibold text-red-800">{fileError}</p>}
           {fileNote && <p className="mt-3 text-sm font-medium text-slate-600">{fileNote}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-2">

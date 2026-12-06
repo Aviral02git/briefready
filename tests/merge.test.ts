@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { analyze } from "../lib/analyze";
 import { mergeAiItems, verifyAiItems } from "../lib/merge";
 import { readiness } from "../lib/score";
-import type { Item } from "../lib/types";
 
 describe("AI merge dedupe", () => {
   it("drops a rule-based missing item when the AI confirms that category", () => {
@@ -50,5 +49,34 @@ describe("AI merge dedupe", () => {
       const after = merged.filter((i) => i.label === "missing" && i.category === cat).length;
       expect(after).toBe(before);
     }
+  });
+});
+
+describe("semantic guardrails (Dec 2026 review)", () => {
+  const text = "Build a website. Budget is 5000 rupees.";
+  it("drops an AI item whose title states a number the quote does not", () => {
+    const { items, dropped } = verifyAiItems(
+      text,
+      [{ label: "confirmed", category: "budget", title: "Budget: 500000 rupees", quote: "Budget is 5000 rupees" }],
+      [],
+    );
+    expect(items).toHaveLength(0);
+    expect(dropped).toBe(1);
+  });
+  it("keeps an AI item whose numbers match the quote", () => {
+    const { items } = verifyAiItems(
+      text,
+      [{ label: "confirmed", category: "budget", title: "Budget: 5000 rupees", quote: "Budget is 5000 rupees" }],
+      [],
+    );
+    expect(items).toHaveLength(1);
+  });
+  it("matches k-suffix numbers in the quote ('5k' == 5000)", () => {
+    const { items } = verifyAiItems(
+      "Budget 5k tak.",
+      [{ label: "confirmed", category: "budget", title: "Budget up to 5000", quote: "Budget 5k tak" }],
+      [],
+    );
+    expect(items).toHaveLength(1);
   });
 });

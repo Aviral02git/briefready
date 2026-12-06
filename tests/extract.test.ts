@@ -51,3 +51,15 @@ describe("attach header accounting (BriefReadyApp attach)", () => {
     expect(out).toBe(`--- Attached: note.txt ---\nhello`);
   });
 });
+
+describe("PDF page cap (Dec 2026 review)", () => {
+  it("warns when a PDF has more than 30 pages instead of silently dropping them", async () => {
+    const { readFileSync } = await import("node:fs");
+    const data = new Uint8Array(readFileSync("tests/fixtures/31-pages.pdf"));
+    const r = await extractFile("many.pdf", data, MAX_INPUT_CHARS);
+    expect(r.pageCapped).toBe(true);
+    expect(r.totalPages).toBe(31);
+    expect(r.text).toContain("unique item number 30");
+    expect(r.text).not.toContain("unique item number 31");
+  });
+});

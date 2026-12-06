@@ -18,6 +18,31 @@ export interface RawAiItem {
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+/** Numeric tokens of a string, commas stripped, with k/lakh/crore style suffixes expanded. */
+function numberTokens(s: string): Set<string> {
+  const out = new Set<string>();
+  const mult: Record<string, number> = { k: 1e3, thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7, m: 1e6, million: 1e6 };
+  for (const m of s.matchAll(/(\d[\d,]*(?:\.\d+)?)\s?(k|thousand|lakhs?|lacs?|crores?|m|million)?\b/gi)) {
+    const raw = m[1].replace(/,/g, "");
+    out.add(raw);
+    const u = m[2]?.toLowerCase();
+    if (u && mult[u]) {
+      const v = parseFloat(raw) * mult[u];
+      if (Number.isFinite(v)) out.add(String(Math.round(v)));
+    }
+  }
+  return out;
+}
+
+/** Every number a title or note states must appear in the quoted source; a mismatch means the model changed the facts. */
+function numbersMatchQuote(title: string, note: string, quote: string): boolean {
+  const inQuote = numberTokens(quote);
+  for (const n of [...numberTokens(title), ...numberTokens(note)]) {
+    if (!inQuote.has(n)) return false;
+  }
+  return true;
+}
+
 /**
  * Turns raw model output into items. The model is only trusted for what the text proves:
  * a confirmed or unclear item needs a quote that is found in the pasted request. Anything
@@ -57,6 +82,11 @@ export function verifyAiItems(text: string, raw: RawAiItem[], existing: Item[]):
     const loc = quote ? locateQuote(text, quote) : null;
     if (!loc) {
       // No verifiable evidence: a model guess must never appear as a fact, so it is dropped.
+      dropped++;
+      continue;
+    }
+    // A real quote with altered numbers (invented budget, changed date or count) is a semantic mismatch: drop it.
+    if (!numbersMatchQuote(title, note, loc.quote)) {
       dropped++;
       continue;
     }

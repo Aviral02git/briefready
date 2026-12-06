@@ -25,7 +25,7 @@ Every point is an `Item` (`lib/types.ts`): label (confirmed, unclear, missing), 
 
 **Short question list.** Questions are ordered by priority, a vague word and the matching missing decision are merged into one question, and low priority points are grouped into one line.
 
-**No server storage.** State lives in local storage. The API route is stateless, limits input to 6,000 characters and rate limits per IP so a shared free key is not drained.
+**No server storage.** State lives in local storage. The API route is stateless, limits input to 12,000 characters and rate limits per IP so a shared free key is not drained.
 
 ## Services, models and libraries
 

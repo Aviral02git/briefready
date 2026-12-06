@@ -296,3 +296,56 @@ describe("edge regressions from tester inputs", () => {
     expect(find("Budget thoda kam hai, 8k tak chalega.", "unclear").some((i) => /thoda kam/i.test(i.quote!))).toBe(true);
   });
 });
+
+describe("review-driven regressions (Dec 2026 independent review)", () => {
+  it("excluded features are not confirmed: 'without a blog or contact form'", () => {
+    const text = "Build a website without a blog or contact form.";
+    const confirmed = find(text, "confirmed");
+    expect(confirmed.some((i) => i.category === "feature" && /blog/i.test(i.title))).toBe(false);
+    expect(confirmed.some((i) => i.category === "feature" && /contact form/i.test(i.title))).toBe(false);
+    expect(confirmed.some((i) => /^Excludes: Blog$/i.test(i.title))).toBe(true);
+    expect(confirmed.some((i) => /^Excludes: Contact form$/i.test(i.title))).toBe(true);
+    expect(find(text, "missing").some((i) => i.title === "No exclusions stated")).toBe(false);
+  });
+  it("positive features still confirm: 'Build a blog with a contact form'", () => {
+    const confirmed = find("Build a blog with a contact form.", "confirmed");
+    expect(confirmed.some((i) => /blog/i.test(i.title))).toBe(true);
+    expect(confirmed.some((i) => /contact form/i.test(i.title))).toBe(true);
+  });
+  it("'No blog now, maybe in phase two' keeps the uncertainty", () => {
+    const items = find("Build a website. No blog now, maybe in phase two.", "unclear");
+    expect(items.some((i) => /Possibly excluded: Blog/i.test(i.title))).toBe(true);
+    expect(find("Build a website. No blog now, maybe in phase two.", "confirmed").some((i) => i.category === "feature" && /blog/i.test(i.title))).toBe(false);
+  });
+  it("a past cost is not the current budget", () => {
+    const text = "Build a website for 10 customers. My old website cost 5000 rupees. The budget for this project is not decided.";
+    const items = analyze(text);
+    expect(items.some((i) => i.label === "confirmed" && i.category === "budget")).toBe(false);
+    expect(items.some((i) => i.label === "unclear" && i.category === "budget" && /5000/.test(i.title))).toBe(true);
+  });
+  it("a negated amount is not a confirmed budget", () => {
+    const items = analyze("Build a website. Budget is not 5000 rupees, that is too low.");
+    expect(items.some((i) => i.label === "confirmed" && i.category === "budget" && /5000/.test(i.title))).toBe(false);
+  });
+  it("a clearly stated budget still confirms", () => {
+    const items = analyze("Build a website. Current project budget is ₹5,000.");
+    expect(items.some((i) => i.label === "confirmed" && i.category === "budget" && /5,000/.test(i.title))).toBe(true);
+  });
+  it("'around 5 pages' stays approximate and asks which pages", () => {
+    const text = "Make a website with around 5 pages and some features.";
+    const items = analyze(text);
+    expect(items.some((i) => i.label === "confirmed" && i.category === "scope" && /5 pages/.test(i.title))).toBe(false);
+    expect(items.some((i) => i.label === "unclear" && /About 5 pages/.test(i.title))).toBe(true);
+    expect(items.some((i) => i.label === "missing" && i.title === "Pages, screens or features not listed")).toBe(true);
+  });
+  it("an impossible date is flagged, not confirmed", () => {
+    const items = analyze("Build a website by 31 February 2027.");
+    expect(items.some((i) => i.label === "confirmed" && i.category === "timeline" && /31 February/.test(i.title))).toBe(false);
+    expect(items.some((i) => i.label === "unclear" && i.category === "timeline" && /31 February/.test(i.title))).toBe(true);
+  });
+  it("real dates still confirm, including leap day", () => {
+    expect(analyze("Build a website by 28 February 2027.").some((i) => i.label === "confirmed" && i.category === "timeline")).toBe(true);
+    expect(analyze("Build a website by 29 February 2028.").some((i) => i.label === "confirmed" && i.category === "timeline")).toBe(true);
+    expect(analyze("Build a website by 29 February 2027.").some((i) => i.label === "unclear" && i.category === "timeline")).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 # Testing
 
-`npm test` runs 100 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`):
+`npm test` runs 113 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`):
 
 - the example from the problem statement ("Build a modern website quickly") gives the expected result
 - details stated in a request (budget, date, count, technology, who does what) are confirmed, and are not reported as missing
