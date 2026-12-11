@@ -1,6 +1,6 @@
 # Testing
 
-`npm test` runs 113 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`):
+`npm test` runs 152 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`, `tests/extract.test.ts`, `tests/merge.test.ts`, `tests/thread.test.ts`, `tests/answers.test.ts`, `tests/diff.test.ts`, `tests/history.test.ts`):
 
 - the example from the problem statement ("Build a modern website quickly") gives the expected result
 - details stated in a request (budget, date, count, technology, who does what) are confirmed, and are not reported as missing
@@ -15,6 +15,14 @@
 - a redesign request with no link raises "Current version not shared"; a request with no exclusions raises "No exclusions stated"
 - 45+ behavioural tests include a Hinglish suite (urgency, price feelings, quality words, open-ended lists, relative timing, budget ranges, "ek app")
 - 13 hostile inputs (emoji, HTML injection, markdown, all-caps, Hinglish, blank, digit soup, repeated text, code paste) never throw, keep every quote verifiable and still derive outputs
+
+## Round 3 tests
+
+- **Thread intelligence** (`tests/thread.test.ts`): a WhatsApp export, `Name:` lines and email `From:/Subject:` blocks each split into the right messages with the right speakers; body offsets are exact; header lines are blanked out of the analysed text without moving an offset; a WhatsApp timestamp is not read as the deadline; a plain request stays a single message; a paragraph-only thread falls back to parts with a note; every quoted point is attributed to the message that stated it.
+- **Changes of mind**: a budget restated later is reported with both quotes and both speakers (and both message numbers); a thread that agrees with itself reports nothing; a feature asked for and later ruled out is reported as ruled out; the earlier point is reopened with a question and readiness drops instead of double counting; email threads attribute to the right person.
+- **Answer link** (`tests/answers.test.ts`): the questions survive the link fragment and back; the link stays short; only open points travel, most important first; a code pasted with a link or stray whitespace still decodes; an answered point becomes Confirmed with the client's words and keeps its place; readiness rises; other decisions in the answer are confirmed too; "not sure" stays open and does not move readiness; an answer for a point that no longer exists is skipped.
+- **Re-review diff** (`tests/diff.test.ts`): kept, changed, new and closed points are classified; a settled point is carried over with fresh offsets; only the changed decision is reopened and both values are shown; a still-open point is not duplicated; readiness does not fall when nothing changed.
+- **Brief history** (`tests/history.test.ts`): save, list newest first, delete, update in place, cap at 20 entries, survive a corrupt save, name a request from its first real line.
 
 ## Example requests (`npx tsx tests/eval.ts`)
 

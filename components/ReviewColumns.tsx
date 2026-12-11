@@ -83,6 +83,11 @@ export function ReviewColumns({
                       “{i.quote}”
                     </blockquote>
                   )}
+                  {i.previous && (
+                    <p className="mt-1.5 rounded border-l-2 border-amber-400/60 pl-2 text-xs text-amber-300">
+                      Earlier review settled it as “{i.previous}”
+                    </p>
+                  )}
                   {(label !== "confirmed" || !i.quote) && <p className="mt-1.5 text-xs text-slate-600">{i.note}</p>}
                   {i.question && (
                     <p className="mt-1.5 text-xs text-slate-800">
@@ -91,8 +96,23 @@ export function ReviewColumns({
                     </p>
                   )}
                   <div className="mt-2 flex flex-wrap gap-1.5">
+                    {i.speaker && i.message !== undefined && (
+                      <span className="rounded-full bg-[#25221f] px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200" title={`Message ${i.message} of the pasted thread`}>
+                        {i.speaker}, msg {i.message}
+                      </span>
+                    )}
                     {label !== "confirmed" && (
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${m.badge}`}>{PRIORITY[i.priority]} priority</span>
+                    )}
+                    {i.source === "client" && (
+                      <span className="rounded-full bg-orange-600/15 px-2 py-0.5 text-[11px] font-medium text-orange-700" title="Confirmed by the client through the answer link">
+                        Client answered
+                      </span>
+                    )}
+                    {i.source === "carried" && (
+                      <span className="rounded-full bg-[#25221f] px-2 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200" title="Settled in the earlier review and still stated in this request">
+                        From earlier review
+                      </span>
                     )}
                     {i.source === "ai" && (
                       <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-800" title={i.quote ? "Found by the language model. Its quote was checked against your text." : "Suggested by the language model. It describes something absent, so there is no quote."}>

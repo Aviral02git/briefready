@@ -2,7 +2,7 @@
 
 Paste a vague project request, or attach the client's PDF or document, and get a draft brief you can edit and send.
 
-BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send. A **brief readiness** score at the top of the review shows the share of points that need no follow-up, with a chip per decision area (deadline, budget, design, hosting, payment terms, ...) that is settled or still open.
+Paste one message, or the whole client thread. BriefReady separates what the client **confirmed** from what is **unclear** and what is **missing**. Every confirmed or unclear point quotes the client's own words. The brief is written only from confirmed details; everything else reads "To be confirmed". It also builds a deliverables checklist and a short, prioritised list of questions you can copy and send, as a message or as an answer link the client fills in. A **brief readiness** score at the top of the review shows the share of points that need no follow-up, with a chip per decision area (deadline, budget, design, hosting, payment terms, ...) that is settled or still open.
 
 Live app (Cloudflare Workers): https://briefready.04aviral-mishra.workers.dev
 
@@ -25,12 +25,20 @@ Example input: `Build a modern website quickly`
 
 The pasted request and all edits stay in the browser (local storage). The server stores nothing.
 
+## Round 3 improvements
+
+**1. Thread intelligence, on top of a brief history.** Paste an entire client conversation (a WhatsApp export, email replies, `Name:` chat lines, "On ... wrote:" chains or `---` separated blocks). `lib/thread.ts` splits it into messages with a speaker and keeps every message's exact character range, so each point in the review is attributed to the message and speaker that stated it, and the highlight still points at the original words. Header lines are blanked out of the analysed text (same length, so offsets do not move), which stops a WhatsApp timestamp from being read as the project deadline. `lib/conflicts.ts` then compares the messages: a decision stated twice with different values (budget, deadline, platform, counts, deliverable, design reference) or something asked for and later ruled out becomes a **change of mind**, shown side by side with both quotes and both speakers, and the earlier point is reopened with a question asking which one stands. The brief history (`lib/history.ts`, local storage, 20 entries, reopen and delete) is the foundation: a saved review is what a re-review compares against.
+
+**2. Client answer link, full round-trip.** The open questions become a link (`/ask#...`) that carries them in the URL fragment, so nothing reaches a server and the client needs no account. On that page the client answers in their own words and gets a short code back; pasting the code into the app (`lib/answers.ts`) maps every answer to the question it answers, turns that point Confirmed with the client's words as the quote, adds any other decision the answer settles, and the readiness score rises. A non-answer ("not sure") stays open with a note instead of pretending it was settled.
+
+**3. Re-review diff.** Reopen a saved brief, paste the updated request and review again. `lib/diff.ts` compares the two reviews point by point: points that are still settled and whose words still appear in the request are carried over, a decision stated with a new value is reopened with both versions quoted ("Earlier you confirmed Rs 40,000; the request now says Rs 25,000"), points the client confirmed through the answer link keep standing unless the request states a new value, and new or closed points are listed. The panel shows the counts and the before/after quotes.
+
 ## Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 113 tests: rule engine, derivation, quote verification, extraction
+npm test           # 152 tests: rule engine, derivation, quote verification, extraction, thread parsing, conflicts, answer link, re-review diff, history
 npm run build && npm start
 ```
 
@@ -52,12 +60,6 @@ Next.js (App Router), TypeScript, Tailwind CSS, Vitest. No database. Deployed on
 
 Template: the project was started from `create-next-app` and nothing else was reused.
 
-## Planned for Round 3
-
-1. **Thread intelligence.** First building block: a browser-local brief history, so past reviews can be listed, reopened and deleted (local storage, no account). On top of it, paste an entire client thread and BriefReady attributes every statement to its message and speaker, surfacing changes of mind and contradictions with the conflicting lines quoted side by side.
-2. **Client answer link, full round-trip.** A link carries the open questions in its URL fragment; the client's replies paste back and mark each point Confirmed with the client's own words as the verified quote.
-3. **Re-review diff.** An updated request is compared against the saved review: prior Confirmed points stay, and questions open only for what is new or altered.
-
 ## Team
 
 - Aviral Mishra: product, rule engine, model pass, document extraction, tests, deployment, docs.
@@ -72,5 +74,6 @@ The commit history shows who changed what.
 
 ## Privacy
 
-- The pasted request and edits stay in the browser (local storage). The server stores nothing.
+- The pasted request, the thread, the saved briefs and the client's answers stay in the browser (local storage). The server stores nothing.
+- The answer link carries the questions in its own fragment; the client's answers only come back as a code you paste in.
 - Attached files are parsed locally in the browser and never uploaded. Only the extracted text goes to the review API and, if the AI pass is on, to Mistral (Groq as fallback if Mistral fails) for that request. Turn the model pass off with the checkbox on the page.

@@ -2,6 +2,8 @@ export interface Example {
   id: string;
   title: string;
   text: string;
+  /** Which input mode this example demonstrates. */
+  mode?: "single" | "thread";
 }
 
 export const EXAMPLES: Example[] = [
@@ -34,5 +36,26 @@ export const EXAMPLES: Example[] = [
     id: "chat",
     title: "Casual chat message",
     text: "hey! can u make me a website for my yoga classes?? something simple, maybe 4 pages, i'll send the pics. dont want it to be too expensive lol",
+  },
+  {
+    id: "thread",
+    title: "Client thread (email)",
+    mode: "thread",
+    text: [
+      "From: Priya Sharma <priya@theloftbakery.in>",
+      "Subject: Website for the bakery",
+      "",
+      "Hi, we need a website for our bakery. It should look clean and modern, like Swiggy. Budget is Rs 40,000 and we must have online payments. We need it by 15 January.",
+      "",
+      "From: Aviral <04aviral.mishra@gmail.com>",
+      "Subject: Re: Website for the bakery",
+      "",
+      "Thanks Priya. Who will send the photos and the menu text?",
+      "",
+      "From: Priya Sharma <priya@theloftbakery.in>",
+      "Subject: Re: Website for the bakery",
+      "",
+      "I will provide the photos. Actually the budget is Rs 25,000 now, and can we do it by 20 January instead? Also no online payments for now, we will start with a contact form.",
+    ].join("\n"),
   },
 ];

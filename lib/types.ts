@@ -21,6 +21,12 @@ export type Category =
 
 export type Priority = 1 | 2 | 3;
 
+/**
+ * Where a point came from: the built-in rules, the language model, a client's
+ * answer in the round-trip link, or an earlier review that already settled it.
+ */
+export type Source = "rules" | "ai" | "client" | "carried";
+
 export interface Item {
   id: string;
   label: Label;
@@ -36,7 +42,15 @@ export interface Item {
   /** Question for the client (unclear and missing items). */
   question?: string;
   priority: Priority;
-  source: "rules" | "ai";
+  source: Source;
+  /** Message in a pasted thread that stated this point (1-based). */
+  message?: number;
+  /** Speaker of that message. */
+  speaker?: string;
+  /** Set on a point a client confirmed through the answer link: the question it answers. */
+  answeredQuestion?: string;
+  /** Set when the earlier review settled this point with different words. */
+  previous?: string;
 }
 
 export interface BriefSection {
@@ -71,3 +85,12 @@ export interface Outputs {
   checklist: ChecklistEntry[];
   questions: QuestionEntry[];
 }
+
+/**
+ * Decisions that hold one value at a time (one budget, one deadline, one
+ * platform). One settled answer closes the area, which is not true of scope or
+ * feature lists.
+ */
+export const SINGLE_VALUE_CATEGORIES: Category[] = [
+  "budget", "timeline", "technology", "hosting", "payment", "revisions", "acceptance", "design", "deliverable", "audience", "content", "responsibility",
+];

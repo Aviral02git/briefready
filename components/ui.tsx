@@ -90,7 +90,7 @@ export function Section({
   children,
 }: {
   id: string;
-  step: number;
+  step?: number;
   title: string;
   hint?: string;
   actions?: React.ReactNode;
@@ -100,9 +100,13 @@ export function Section({
   return (
     <section id={id} aria-labelledby={`${id}-h`} className={`${tone === "orange" ? "tone-orange" : "panel"} scroll-mt-20 rounded-2xl p-5 sm:p-8`}>
       <div className="mb-6 grid gap-x-5 gap-y-2 sm:grid-cols-[2.25rem_1fr_auto]">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-600/10 font-mono text-xs font-semibold tabular-nums text-orange-700 ring-1 ring-orange-600/30" aria-hidden>
-          {String(step).padStart(2, "0")}
-        </span>
+        {step === undefined ? (
+          <span aria-hidden />
+        ) : (
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-600/10 font-mono text-xs font-semibold tabular-nums text-orange-700 ring-1 ring-orange-600/30" aria-hidden>
+            {String(step).padStart(2, "0")}
+          </span>
+        )}
         <div>
           <h2 id={`${id}-h`} className="text-2xl font-semibold leading-tight tracking-[-0.03em] text-slate-900 sm:text-[1.65rem]">
             {title}

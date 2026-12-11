@@ -3,12 +3,22 @@
 ## Flow
 
 ```
-pasted request
+pasted request, or the whole thread
    |
-   v
-lib/analyze.ts  (rules, runs in the browser)  -->  items[]  -->  lib/derive.ts  -->  brief, checklist, questions
-   |                                                  ^
+   +-- lib/thread.ts (thread mode) --> messages[] (speaker + exact offsets), masked text
+   |                                    |
+   v                                    v
+lib/analyze.ts  (rules, in the browser) --> items[] -- lib/thread.ts attributeItems (speaker, message)
+   |                                          |
+   |                                          +-- lib/conflicts.ts (changes of mind) --> reopen the earlier point
+   |                                          |
    +--> POST /api/analyze --> lib/ai.ts --> model --> lib/merge.ts (quote check) --+
+                                              |
+                                              v
+                          lib/diff.ts (re-review) --> lib/derive.ts --> brief, checklist, questions
+                                              |
+                          lib/history.ts (local storage) <-- every review is saved
+                          lib/answers.ts --> /ask#... --> client's answers code --> Confirmed points
 ```
 
 Every point is an `Item` (`lib/types.ts`): label (confirmed, unclear, missing), category, title, exact quote with start and end offsets, a short reason, a question for the client, and a priority.
@@ -27,7 +37,13 @@ Every point is an `Item` (`lib/types.ts`): label (confirmed, unclear, missing), 
 
 **No server storage.** State lives in local storage. The API route is stateless, limits input to 12,000 characters and rate limits per IP so a shared free key is not drained.
 
-**Round 3 direction.** A browser-local brief history (local storage) is the storage foundation for thread intelligence: attributing every statement in a pasted client thread to its message and speaker, and surfacing changes of mind and contradictions across it. History keeps the no-database, nothing-on-the-server rule.
+**Threads are parsed, not trusted.** `lib/thread.ts` splits a pasted conversation into messages and keeps each message's exact character range. Header lines (speakers, timestamps, `From:`/`Subject:`) are replaced by spaces of the same length before analysis, so a WhatsApp timestamp can never be read as the deadline and every offset still points at the original text. Attribution and highlighting therefore use the same numbers.
+
+**A contradiction reopens a point, it does not hide one.** `lib/conflicts.ts` reports a decision stated twice with different values, or something asked for and later ruled out, with both quotes and both speakers. The earlier point is turned into an unclear point with a question asking which version stands, so the review can never present both as settled.
+
+**The answer link carries its own state.** `lib/answers.ts` compresses the open questions into the URL fragment (`/ask#...`) and the client's answers into a short code. No server, no account, nothing stored. Applying the code replaces the open point in place with a confirmed one that quotes the client, so readiness moves for a reason that is visible in the review.
+
+**A re-review keeps what is settled.** `lib/diff.ts` matches points across reviews by topic and decision area. A settled point is carried over only if its words still appear in the updated request; a changed value is reopened with both versions quoted; a point the client confirmed through the answer link keeps standing unless the request states a new value. Everything stays in local storage, so the no-database rule still holds.
 
 ## Services, models and libraries
 
