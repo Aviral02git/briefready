@@ -2,92 +2,74 @@
 <html><head><meta charset="utf-8">
 <style>
   @page { size: A4; margin: 18mm 16mm 16mm 16mm; }
-  body { font-family: "DejaVu Sans", Arial, sans-serif; color: #1b1917; font-size: 10.5pt; line-height: 1.45; }
-  h1 { font-size: 24pt; margin: 0 0 4px; letter-spacing: -0.6px; }
-  h2 { font-size: 13pt; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 2px solid #e2733f; }
-  h3 { font-size: 11pt; margin: 14px 0 3px; }
-  .accent { color: #c8541f; }
-  .lead { font-size: 11.5pt; color: #3b3732; margin: 6px 0 0; }
+  body { font-family: "DejaVu Sans", Arial, sans-serif; color: #1b1917; font-size: 10.4pt; line-height: 1.45; }
+  h1 { font-size: 24pt; margin: 0 0 6px; letter-spacing: -0.6px; }
+  h2 { font-size: 12.5pt; margin: 20px 0 5px; padding-bottom: 3px; border-bottom: 2px solid #e2733f; }
+  h3 { font-size: 11pt; margin: 13px 0 3px; }
+  p { margin: 5px 0; }
+  .lead { font-size: 11.3pt; color: #3b3732; margin: 4px 0 0; }
   .meta { font-size: 9pt; color: #6b625a; margin-top: 10px; }
   .meta a { color: #c8541f; text-decoration: none; }
   ul { margin: 4px 0 8px 18px; padding: 0; }
   li { margin: 2px 0; }
-  .box { border: 1px solid #e6ded4; background: #fbf8f4; padding: 9px 12px; margin: 8px 0; border-radius: 6px; }
-  .step { font-weight: bold; color: #c8541f; }
-  table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 9.5pt; }
+  .box { border: 1px solid #e6ded4; background: #fbf8f4; padding: 9px 12px; margin: 9px 0; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 9.4pt; }
   td, th { border-bottom: 1px solid #eee6dc; padding: 4px 6px; text-align: left; vertical-align: top; }
-  code { font-family: "DejaVu Sans Mono", monospace; font-size: 9pt; background: #f3eee8; padding: 0 3px; border-radius: 3px; }
-  .pagebreak { page-break-before: always; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.9pt; background: #f3eee8; padding: 0 3px; border-radius: 3px; }
   .small { font-size: 9pt; color: #5a5249; }
 </style></head><body>
 
 <h1>BriefReady</h1>
-<p class="lead">Turn a vague client request, or a whole client thread, into a brief you can send: what is <b>confirmed</b>, what is <b>unclear</b>, what is <b>missing</b>, and the questions that settle the rest.</p>
-<p class="meta">Team <b>index01</b> · CodeAstra Round 3 · Aviral Mishra (full-stack, AI, tests, deployment) · Akhilesh Kumar (UI and usability testing)<br>
+<p class="lead">Paste a client request, or the whole conversation, and BriefReady shows what the client has actually settled, what is still vague, and what nobody has mentioned. The brief it writes uses confirmed details only. Every other field says "To be confirmed", and a readiness score tracks how much is left open.</p>
+<p class="meta">Team <b>index01</b> · CodeAstra Round 3 · Aviral Mishra (full stack, model pass, tests, deployment) · Akhilesh Kumar (UI, usability testing)<br>
 Live: https://briefready.04aviral-mishra.workers.dev · Code: https://github.com/Aviral02git/briefready · 12 December 2026</p>
 
-<h2>What it does</h2>
-<p>Paste a client message, or attach their PDF or document, and BriefReady reviews it in the browser. Every confirmed or unclear point quotes the client's own words; the brief is written only from confirmed details and everything else reads "To be confirmed". A readiness score shows the share of points that need no follow-up, with a chip per decision area.</p>
-<ul>
-  <li><b>Rule engine first.</b> Deterministic, instant, runs in the browser, works with no key and no server call: deliverables, features, counts, dates, budgets, technology, responsibilities, constraints, plus a decision checklist every project needs.</li>
-  <li><b>Hinglish is handled</b>: "jaldi", "budget zyada nahi", "acchi si", "wagera", "agle mahine", "Diwali se pehle", "15000-20000 rupees", "ek app".</li>
-  <li><b>Optional model pass</b> (Mistral, Groq as fallback) can only add a point whose quote is found in the pasted text and whose numbers match that quote. Anything else is dropped. If both providers fail, the review is still complete.</li>
-  <li><b>Attachments</b> (PDF, DOCX, TXT, MD, up to 5 MB, PDFs up to 30 pages) are read in the browser; 12,000 character limit. <b>No account, no sign-up, nothing stored on the server.</b></li>
-</ul>
+<h2>How the review is built</h2>
+<p>The rule engine does the first pass, in the browser. It reads deliverables, features, counts, dates, budgets, platforms, responsibilities and constraints, flags vague wording from a lexicon, and checks the decisions every project needs: scope, exclusions, deadline, budget, content owner, definition of done, platform, design direction, revisions, hosting and payment terms. No key and no network call are involved, so the review appears the moment you paste. Hinglish works too: "jaldi", "budget zyada nahi", "acchi si", "wagera", "agle mahine", "Diwali se pehle", "15000-20000 rupees", and a bare "ek app" that raises the platform question instead of assuming a phone app.</p>
+<p>A model pass can add points on top. Mistral <code>mistral-small-latest</code> runs first, then <code>open-mistral-nemo</code>, with Groq as the second provider. Nothing the model says is trusted until its quote is found in the pasted text and the numbers in the point match the numbers in that quote, so an invented budget or date gets dropped. If both providers fail, the rule-based review is still complete.</p>
+<p>Attachments are parsed in the browser: PDF, DOCX, TXT or MD up to 5 MB, and the first 30 pages of a PDF. Input is capped at 12,000 characters. There is no account, and nothing is stored on a server.</p>
 
-<h2>Round 3: the three improvements, delivered</h2>
+<h2>What changed in Round 3</h2>
 
-<h3><span class="step">1.</span> Thread intelligence, on top of a brief history</h3>
-<p><b>What a freelancer does:</b> pastes the whole conversation (a WhatsApp export, email replies, <code>Name:</code> chat lines, "On ... wrote:" chains, or <code>---</code> separated blocks) instead of one message.</p>
-<ul>
-  <li>Every point in the review is attributed to the message and speaker that stated it ("Priya, msg 2"), and the highlight still points at the client's exact words.</li>
-  <li>Speaker, timestamp and <code>From:/Subject:</code> header lines are blanked out of the analysed text at the same length, so offsets never move and a WhatsApp timestamp is never read as the project deadline.</li>
-  <li>A decision stated twice with different values (budget, deadline, platform, counts, deliverable, design reference), or something asked for and later ruled out ("must have online payments" ... "no online payments for now"), is reported as a <b>change of mind</b> with both quotes and both speakers side by side, and the earlier point is reopened with a question asking which version stands.</li>
-  <li><b>Brief history</b> keeps every review in the browser (20 entries, reopen, delete) like a chat list. This is the foundation the re-review compares against.</li>
-</ul>
+<h3>1. Thread intelligence</h3>
+<p>A freelancer rarely gets one clean message. They get a WhatsApp export, or four email replies where the budget changes in the last one. Thread mode takes the whole conversation: a WhatsApp export, email <code>From/Sent/Subject</code> blocks, <code>Name:</code> lines, "On ... wrote:" chains, or blocks split by <code>---</code>. Each message keeps its speaker and its exact character range, so a review point carries the message it came from ("Priya Sharma, msg 3") and the highlight on the original text still lines up.</p>
+<p>Before analysis, header lines are overwritten with spaces of the same length. Offsets stay put, and a WhatsApp timestamp can no longer be read as the project deadline.</p>
+<p>The comparison across messages is the useful part. When the same decision shows up twice with different values, whether that is a budget, a deadline, a platform, a count, the deliverable or the design reference, or when something asked for early is ruled out later ("must have online payments" ... "no online payments for now"), the pair appears as a change of mind with both quotes and both speakers. The earlier point is reopened with a question asking which version stands, so the review cannot present both as settled.</p>
+<p>Underneath sits a brief history in local storage. Twenty entries, each with its readiness score, ready to reopen or delete. It behaves like a chat list, and it is what a re-review compares against.</p>
 
-<h3><span class="step">2.</span> Client answer link, full round-trip</h3>
-<ul>
-  <li>The open questions become a link (<code>/ask#...</code>): the questions travel in the URL fragment, so nothing reaches a server and the client needs no account.</li>
-  <li>The client answers in their own words on that page, in any language, and gets a short code back.</li>
-  <li>Pasting the code into the app maps every answer to the question it answers, turns that point <b>Confirmed</b> with the client's own words as the quote, confirms any other decision the answer settles, and the <b>readiness score rises</b>.</li>
-  <li>A non-answer ("not sure") stays open with a note, so the score never moves for a reply that settled nothing.</li>
-</ul>
+<h3>2. Client answer link</h3>
+<p>A list of questions sent by chat usually comes back as a wall of replies you have to read twice. The answer link fixes the round trip. The open questions are compressed into the fragment of an <code>/ask</code> link, so they travel inside the URL. No server, no account, nothing to install. The client reads the questions, types answers in their own words in any language, and gets a short code back.</p>
+<p>Pasting that code into the app maps each answer to the question it answers, turns the point Confirmed with the client's own sentence as the quote, and confirms anything else the answer settles. Readiness moves for a reason you can see on screen. A reply of "not sure" stays open with a note, so the score never rises on an answer that settled nothing.</p>
 
-<h3><span class="step">3.</span> Re-review diff</h3>
-<ul>
-  <li>Reopen a saved brief, paste the updated request, review again. The two reviews are compared point by point.</li>
-  <li>Points that are still settled <b>and</b> whose words still appear in the request are carried over; a decision stated with a new value is <b>reopened</b> with both versions quoted ("Earlier you confirmed Rs 40,000; the request now says Rs 25,000"); points the client confirmed through the answer link keep standing unless the request states a new value.</li>
-  <li>The panel shows kept, reopened, new and closed counts with the before and after quotes, and a one-click summary you can paste to the client.</li>
-</ul>
+<h3>3. Re-review diff</h3>
+<p>Requests move. Three weeks later the client sends an updated brief, and the work of the first review should not be thrown away. Reopen the saved brief, paste the new version, review again. Points that are still settled and still stated in the request carry over with their quotes. A decision with a new value is reopened with both versions quoted: "Earlier you confirmed Rs 40,000; the request now says Rs 25,000." A point the client confirmed through the answer link keeps standing unless the request states a new value for it. The panel reports kept, reopened, new and closed counts, and copies the summary as plain text for the client.</p>
 
-<div class="box small"><b>Unchanged and still working:</b> incognito use with no sign-up, Hinglish handling, PDF/DOCX/TXT attachment reading, the 12,000 character limit, the rules-only fallback when both model providers fail, and nothing stored on the server (request, thread, history and answers all live in local storage).</div>
+<div class="box small"><b>What stayed the same.</b> Incognito use with no sign-up, Hinglish handling, PDF/DOCX/TXT attachments, the 12,000 character limit, and the rules-only fallback when both model providers fail. The request, the thread, the saved briefs and the client's answers all live in local storage, not on a server.</div>
 
-<h2>Testing</h2>
-<p><code>npm test</code> runs <b>152 automated tests</b>, up from 113 in Round 2. New in Round 3:</p>
+<h2>Tests</h2>
+<p><code>npm test</code> runs 152 automated tests. Four new files cover the Round 3 work: <code>thread.test.ts</code> (13) for parsing, attribution and changes of mind, <code>answers.test.ts</code> (12) for the link, the code and applying answers, <code>diff.test.ts</code> (6) for the re-review, and <code>history.test.ts</code> (5) for saving, reopening and deleting. The Round 2 suite passes unchanged: rule engine, derivation, quote verification, adversarial input, extraction and model-output verification. Typecheck and lint are clean.</p>
 <table>
-  <tr><th>Area</th><th>What is checked</th></tr>
-  <tr><td>Thread parsing (13)</td><td>WhatsApp export, <code>Name:</code> lines and email <code>From:/Subject:</code> blocks split into the right messages and speakers; exact body offsets; header lines blanked without moving an offset; a WhatsApp timestamp is not read as the deadline; a plain request stays one message; every quote still verifies against the original text.</td></tr>
-  <tr><td>Changes of mind</td><td>A budget restated later is reported with both quotes, both speakers and both message numbers; a thread that agrees with itself reports nothing; a feature ruled out later is caught; the earlier point is reopened with a question and readiness does not double count.</td></tr>
-  <tr><td>Answer link (12)</td><td>Questions survive the link fragment and back; the link stays under 2,400 characters; only open points travel, most important first; an answered point becomes Confirmed with the client's words and keeps its place; readiness rises; a non-answer stays open; a stale answer is skipped.</td></tr>
-  <tr><td>Re-review diff (6)</td><td>Kept, changed, new and closed are classified; settled points carry over with fresh offsets; only the changed decision is reopened with both values; a still-open point is not duplicated.</td></tr>
-  <tr><td>History (5)</td><td>Save, list newest first, delete, update in place, cap at 20, survive a corrupt save, name a request from its first line.</td></tr>
+  <tr><th>Area</th><th>What the tests check</th></tr>
+  <tr><td>Thread parsing</td><td>A WhatsApp export, <code>Name:</code> lines and email <code>From:/Subject:</code> blocks split into the right messages and speakers. Body offsets are exact. Header lines are blanked without moving an offset. A WhatsApp timestamp is not read as the deadline. A plain request stays one message, and every quote still verifies against the original text.</td></tr>
+  <tr><td>Changes of mind</td><td>A budget restated later is reported with both quotes, both speakers and both message numbers. A thread that agrees with itself reports nothing. A feature ruled out later is caught. The earlier point is reopened with a question, and readiness drops instead of double counting.</td></tr>
+  <tr><td>Answer link</td><td>Questions survive the link fragment and back. The link stays under 2,400 characters. Only open points travel, most important first. An answered point becomes Confirmed with the client's words and keeps its place. Readiness rises. A non-answer stays open. A stale answer is skipped.</td></tr>
+  <tr><td>Re-review</td><td>Kept, changed, new and closed are classified. Settled points carry over with fresh offsets. Only the changed decision is reopened, with both values. A still-open point is not duplicated.</td></tr>
 </table>
-<p class="small">The Round 2 suite (rule engine, derivation, quote verification, adversarial input, extraction, model-output verification) still passes unchanged.</p>
 
 <h2>Stack and deployment</h2>
 <ul>
   <li>Next.js (App Router), TypeScript, Tailwind CSS, Vitest. No database.</li>
-  <li>Cloudflare Workers (free plan, OpenNext adapter) as the primary host; Render as a backup.</li>
-  <li>Mistral <code>mistral-small-latest</code> (then <code>open-mistral-nemo</code>), Groq open-weight models as the fallback provider, rules-only if neither is available.</li>
-  <li>Everything runs logged out: the site was checked in a fresh browser profile against the deployed URL, including the thread review, the answer link round trip and the re-review.</li>
+  <li>Cloudflare Workers on the free plan through OpenNext, with Render as a backup.</li>
+  <li>The deployed build was checked in a fresh browser profile with no cookies: thread review, answer link round trip, re-review and the history list, with no console errors.</li>
 </ul>
 
-<h2>Team and contribution</h2>
-<ul>
-  <li><b>Aviral Mishra</b>: product, rule engine, model pass, document extraction, thread parsing, answer link, re-review diff, tests, deployment, docs.</li>
-  <li><b>Akhilesh Kumar</b>: UI refinement (theme, layout, attach control, footer copy) and usability testing.</li>
-</ul>
-<p class="small">The commit history shows who changed what.</p>
+<h2>Try it in a minute</h2>
+<p>Open the live link, no sign-up needed. Press "Client thread (email)" to load a three-message thread where the budget and the deadline both move, and the change-of-mind panel fills in by itself. Then create the answer link, open it in a second tab, answer two questions, and paste the code back. Readiness moves on the first tab, and the answered cards carry the client's sentence. Change one number in the request, press Review request again, and the re-review panel shows what was kept and what was reopened.</p>
+
+<h2>Limits</h2>
+<p>The rule engine reads English and romanized Hindi; a request in another script leans on the model pass. A scanned PDF has no text to read. Links inside the request are not followed. History, saved briefs and answer codes live in this browser, so a second device starts empty. The answer link holds up to twelve questions and is around 1,200 characters, which is fine for chat but long for a text message.</p>
+
+<h2>Team</h2>
+<p>Aviral Mishra: product, rule engine, model pass, document extraction, thread parsing, answer link, re-review, tests, deployment and docs. Akhilesh Kumar: UI refinement (theme, layout, attach control, footer copy) and usability testing. The commit history shows who changed what.</p>
 
 </body></html>
