@@ -8,21 +8,29 @@ interface Provider {
   models: string[];
 }
 
-/** Mistral first, Groq as fallback. A provider with no key configured is skipped. */
+/**
+ * Groq first, Mistral as the second provider. A provider with no key configured
+ * is skipped, and one that answers "not allowed" (401/402/403, for example an
+ * account with no API budget left) is skipped for the life of the instance
+ * instead of costing every request a round trip.
+ */
 const PROVIDERS: Provider[] = [
-  {
-    name: "Mistral",
-    endpoint: "https://api.mistral.ai/v1/chat/completions",
-    keyEnv: "MISTRAL_API_KEY",
-    models: ["mistral-small-latest", "open-mistral-nemo"],
-  },
   {
     name: "Groq",
     endpoint: "https://api.groq.com/openai/v1/chat/completions",
     keyEnv: "GROQ_API_KEY",
     models: ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"],
   },
+  {
+    name: "Mistral",
+    endpoint: "https://api.mistral.ai/v1/chat/completions",
+    keyEnv: "MISTRAL_API_KEY",
+    models: ["mistral-small-latest", "open-mistral-nemo"],
+  },
 ];
+
+/** Providers that refused for a billing or permission reason in this instance. */
+const dead = new Set<string>();
 if (process.env.BRIEFREADY_MODEL) {
   for (const p of PROVIDERS) p.models = [process.env.BRIEFREADY_MODEL];
 }
@@ -62,7 +70,10 @@ async function callModel(provider: Provider, model: string, text: string, existi
         ],
       }),
     });
-    if (!res.ok) return { ok: false, items: [], dropped: 0, reason: `http-${res.status}` };
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 402 || res.status === 403) dead.add(provider.name);
+      return { ok: false, items: [], dropped: 0, reason: `http-${res.status}` };
+    }
     const data = await res.json();
     const content: string = data?.choices?.[0]?.message?.content ?? "";
     let parsed: { items?: RawAiItem[] } = {};
@@ -86,8 +97,10 @@ export async function aiReview(text: string, existing: Item[], signal?: AbortSig
   let anyKey = false;
   for (const p of PROVIDERS) {
     if (!process.env[p.keyEnv]) continue;
+    if (dead.has(p.name)) continue;
     anyKey = true;
     for (const m of p.models) {
+      if (dead.has(p.name)) break;
       last = await callModel(p, m, text, existing, signal);
       if (last.ok || last.reason === "timeout") return last;
     }

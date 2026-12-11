@@ -43,6 +43,28 @@ function numbersMatchQuote(title: string, note: string, quote: string): boolean 
   return true;
 }
 
+const TOPIC_STOP = new Set(["no", "not", "the", "a", "an", "of", "and", "for", "to", "is", "are", "in", "on", "at", "by", "with", "client", "request"]);
+
+function topicTokens(title: string): Set<string> {
+  return new Set(
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .split(" ")
+      .filter((w) => w.length > 2 && !TOPIC_STOP.has(w)),
+  );
+}
+
+/** True when two titles are about the same thing, so one point is enough. */
+export function sameTopic(a: string, b: string): boolean {
+  const ta = topicTokens(a);
+  const tb = topicTokens(b);
+  if (!ta.size || !tb.size) return false;
+  let shared = 0;
+  for (const w of ta) if (tb.has(w)) shared++;
+  return shared / Math.min(ta.size, tb.size) >= 0.5;
+}
+
 /**
  * Turns raw model output into items. The model is only trusted for what the text proves:
  * a confirmed or unclear item needs a quote that is found in the pasted request. Anything
@@ -70,9 +92,13 @@ export function verifyAiItems(text: string, raw: RawAiItem[], existing: Item[]):
         dropped++;
         continue;
       }
-      // Skip if this topic is already covered by a confirmed item or an existing open item.
-      const covered = existing.some((i) => i.category === category && category !== "other");
+      // Skip a repeat of an absence the rules already raised, and a restatement
+      // of a point that is already on the review. A decision area that is only
+      // partly settled can still gain a new absence: a confirmed budget does not
+      // settle who pays when.
+      const covered = existing.some((i) => i.category === category && category !== "other" && i.label === "missing");
       if (covered) continue;
+      if ([...existing, ...out].some((i) => i.category === category && sameTopic(i.title, title))) continue;
       out.push({
         id: `a${++n}`, label, category, title, note: note || "Not covered by the request.", question, priority, source: "ai",
       });
