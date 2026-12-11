@@ -494,7 +494,7 @@ export default function BriefReadyApp() {
           </div>
           {useAi && (
             <p className="mt-2 text-xs text-slate-500">
-              The AI pass sends the request text, including text extracted from an attachment, to Mistral (Groq as fallback) for this one review. Turn it off for a rules-only review. Your draft stays in this browser.
+              The AI pass sends the request text, including text extracted from an attachment, to Groq (Mistral as the second provider) for this one review. Turn it off for a rules-only review. Your draft stays in this browser.
             </p>
           )}
           {fileError && <p className="mt-3 text-sm font-semibold text-red-800">{fileError}</p>}
@@ -671,7 +671,7 @@ export default function BriefReadyApp() {
         <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-slate-500">
           Your request, the thread you paste, the saved briefs and the client&apos;s answers stay in this browser (local storage). Nothing is saved on the server. Attached files are
           read in your browser and are never uploaded. If the AI pass is on, only the text in the request box (including text extracted from an attached file) is sent to the
-          review API and to Mistral, with Groq as a fallback if Mistral fails, for that one request. The model can only add a point if it quotes your text exactly.
+          review API and to Groq, with Mistral as the second provider if Groq fails, for that one request. The model can only add a point if it quotes your text exactly.
         </div>
       </footer>
 

@@ -1,6 +1,6 @@
 # Testing
 
-`npm test` runs 152 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`, `tests/extract.test.ts`, `tests/merge.test.ts`, `tests/thread.test.ts`, `tests/answers.test.ts`, `tests/diff.test.ts`, `tests/history.test.ts`):
+`npm test` runs 163 automated tests (`tests/analyze.test.ts`, `tests/score.test.ts`, `tests/adversarial.test.ts`, `tests/extract.test.ts`, `tests/merge.test.ts`, `tests/thread.test.ts`, `tests/answers.test.ts`, `tests/diff.test.ts`, `tests/history.test.ts`, `tests/ai.test.ts`):
 
 - the example from the problem statement ("Build a modern website quickly") gives the expected result
 - details stated in a request (budget, date, count, technology, who does what) are confirmed, and are not reported as missing
@@ -22,7 +22,13 @@
 - **Changes of mind**: a budget restated later is reported with both quotes and both speakers (and both message numbers); a thread that agrees with itself reports nothing; a feature asked for and later ruled out is reported as ruled out; the earlier point is reopened with a question and readiness drops instead of double counting; email threads attribute to the right person.
 - **Answer link** (`tests/answers.test.ts`): the questions survive the link fragment and back; the link stays short; only open points travel, most important first; a code pasted with a link or stray whitespace still decodes; an answered point becomes Confirmed with the client's words and keeps its place; readiness rises; other decisions in the answer are confirmed too; "not sure" stays open and does not move readiness; an answer for a point that no longer exists is skipped.
 - **Re-review diff** (`tests/diff.test.ts`): kept, changed, new and closed points are classified; a settled point is carried over with fresh offsets; only the changed decision is reopened and both values are shown; a still-open point is not duplicated; readiness does not fall when nothing changed.
-- **Brief history** (`tests/history.test.ts`): save, list newest first, delete, update in place, cap at 20 entries, survive a corrupt save, name a request from its first real line.
+- **Brief history** (`tests/history.test.ts`, `tests/ai.test.ts`): save, list newest first, delete, update in place, cap at 20 entries, survive a corrupt save, name a request from its first real line.
+
+## Model pass (`tests/ai.test.ts`)
+
+- A model absence in a decision area that is only partly settled is kept; one the rules already raised in that area, or one that restates a point already on the review, is dropped.
+- A confirmed point the rules never quoted is kept; an invented quote is still dropped.
+- The provider that answers supplies the points; a provider that answers 402 is skipped after one call and later requests go straight to the next provider; with every provider down the review stays rules-only; a non-JSON answer is reported as `bad-json`.
 
 ## Example requests (`npx tsx tests/eval.ts`)
 
