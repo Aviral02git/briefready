@@ -38,7 +38,7 @@ The pasted request and all edits stay in the browser (local storage). The server
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 152 tests: rule engine, derivation, quote verification, extraction, thread parsing, conflicts, answer link, re-review diff, history
+npm test           # 163 tests: rule engine, derivation, quote verification, extraction, thread parsing, conflicts, answer link, re-review diff, history
 npm run build && npm start
 ```
 
