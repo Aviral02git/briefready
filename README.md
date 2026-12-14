@@ -42,13 +42,13 @@ npm test           # 163 tests: rule engine, derivation, quote verification, ext
 npm run build && npm start
 ```
 
-Optional: set `MISTRAL_API_KEY` (and optionally `GROQ_API_KEY` as the fallback, see `.env.example`) to turn on the model pass. `BRIEFREADY_MODEL` overrides the model name. Without keys the app runs rules-only.
+Optional: set `GROQ_API_KEY` (and optionally `MISTRAL_API_KEY` as the second provider, see `.env.example`) to turn on the model pass. `BRIEFREADY_MODEL` overrides the model name. Without keys the app runs rules-only.
 
 ### Deploy to Cloudflare Workers (free plan)
 
 ```bash
 npm run build:cf                                   # OpenNext build into .open-next/
-npx wrangler secret put MISTRAL_API_KEY            # optional, also GROQ_API_KEY
+npx wrangler secret put GROQ_API_KEY              # optional, also MISTRAL_API_KEY
 npm run deploy:cf                                  # needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
 ```
 
@@ -77,3 +77,4 @@ The commit history shows who changed what.
 - The pasted request, the thread, the saved briefs and the client's answers stay in the browser (local storage). The server stores nothing.
 - The answer link carries the questions in its own fragment; the client's answers only come back as a code you paste in.
 - Attached files are parsed locally in the browser and never uploaded. Only the extracted text goes to the review API and, if the AI pass is on, to Groq (Mistral as the second provider) for that request. Turn the model pass off with the checkbox on the page.
+
