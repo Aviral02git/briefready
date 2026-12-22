@@ -50,5 +50,6 @@ Every point is an `Item` (`lib/types.ts`): label (confirmed, unclear, missing), 
 ## Services, models and libraries
 
 - Next.js (App Router), React, TypeScript, Tailwind CSS. Template: `create-next-app`.
-- Groq (`openai/gpt-oss-120b`, then `qwen/qwen3.8-27b`); Mistral (`mistral-small-latest`, then `open-mistral-nemo`) as the second provider. Rules-only if no key. A provider that answers 401/402/403 is skipped for the life of the instance, so a dead account costs one call, not one call per request.
+- Groq (`openai/gpt-oss-120b`, then `qwen/qwen3.8-27b`); Mistral (`mistral-small-latest`, then `open-mistral-nemo`) as the second provider. Rules-only if no key. A provider that answers 401/402/403 is skipped for the life of the instance, so a dead account costs one call, not one call per request. The route answers with the reason and the provider that failed, so the page can say what happened and offer a retry.
+- Transcription (`app/api/transcribe/route.ts`, `lib/recorder.ts`, `lib/call.ts`). The browser records the call in 30-second parts and posts each part to the route, which forwards it to Groq's Whisper model and returns text. The transcript is then handled exactly like a pasted request.
 - Vitest for tests. Cloudflare Workers (free plan, OpenNext adapter) for hosting; Render as backup.
