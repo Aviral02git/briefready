@@ -133,3 +133,30 @@ describe("provider fallback", () => {
     expect(res.reason).toBe("bad-json");
   });
 });
+
+describe("what a failed pass tells the user", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.env.GROQ_API_KEY = "test-groq";
+    process.env.MISTRAL_API_KEY = "test-mistral";
+    delete process.env.BRIEFREADY_MODEL;
+  });
+
+  it("names each provider's failure instead of a bare 'unavailable'", async () => {
+    global.fetch = vi.fn(async (url: unknown) =>
+      new Response(JSON.stringify({ error: "nope" }), { status: String(url).includes("groq") ? 429 : 402 }),
+    ) as unknown as typeof fetch;
+    const { aiReview } = await import("../lib/ai");
+    const res = await aiReview(TEXT, analyze(TEXT));
+    expect(res.ok).toBe(false);
+    expect(res.detail).toContain("Groq: rate limited");
+    expect(res.detail).toContain("Mistral: no credit on the account");
+  });
+
+  it("says which provider answered", async () => {
+    global.fetch = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ items: [NEW_POINT] }) } }] }), { status: 200 })) as unknown as typeof fetch;
+    const { aiReview } = await import("../lib/ai");
+    const res = await aiReview(TEXT, analyze(TEXT));
+    expect(res.provider).toBe("Groq");
+  });
+});

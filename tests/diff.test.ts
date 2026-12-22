@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { analyze } from "../lib/analyze";
-import { carryForward, diffReviews } from "../lib/diff";
+import { carryForward, diffReviews, sameRequestThread } from "../lib/diff";
 import { locateQuote } from "../lib/quote";
 import { readiness } from "../lib/score";
 
@@ -65,5 +65,23 @@ describe("re-review diff", () => {
     const b = analyze(`${first} It must work on mobile.`);
     const { items } = carryForward(a, b, `${first} It must work on mobile.`);
     expect(readiness(items).percent).toBeGreaterThanOrEqual(readiness(a).percent);
+  });
+});
+
+describe("when a request is still the same request", () => {
+  it("treats a reply added to the thread as the same brief", () => {
+    const before = "Hi, we need a website for our bakery. It should look clean and modern. Budget is Rs 40,000 and we need it by 15 January.";
+    const after = `${before}\n\nFrom: Priya\n\nActually the budget is Rs 25,000 now, and can we do it by 20 January instead?`;
+    expect(sameRequestThread(before, after)).toBe(true);
+  });
+
+  it("treats a different project as a new brief", () => {
+    const bakery = "Hi, we need a website for our bakery. It should look clean and modern. Budget is Rs 40,000 and we need it by 15 January.";
+    const logo = "Need a logo for my cafe. Something nice and creative that pops. 3 concepts, next Friday.";
+    expect(sameRequestThread(bakery, logo)).toBe(false);
+  });
+
+  it("still works when the request is short", () => {
+    expect(sameRequestThread("Build a modern website quickly", "Build a modern website quickly and add a booking page")).toBe(true);
   });
 });
