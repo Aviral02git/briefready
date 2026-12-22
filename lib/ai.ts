@@ -44,16 +44,51 @@ Rules:
 - Never invent details, numbers, dates, names or prices. Never treat a guess as confirmed.
 - At most 14 items. Priority 1 is most important.`;
 
+/** What one provider did on this request, in words a person can read. */
+export interface ProviderAttempt {
+  name: string;
+  model?: string;
+  outcome: "answered" | "no-key" | "refused" | "error" | "timeout" | "bad-json";
+  /** Short reason, for example "rate limited" or "no credit". */
+  note?: string;
+}
+
 export interface AiResult {
   ok: boolean;
   items: Item[];
   dropped: number;
   reason?: string;
+  /** Provider that answered, when one did. */
+  provider?: string;
+  /** One line naming what each provider did, so the app can say what happened. */
+  detail?: string;
+  attempts?: ProviderAttempt[];
+}
+
+/** Plain wording for the status codes a provider returns. */
+function statusNote(status: number): string {
+  if (status === 401) return "key rejected";
+  if (status === 402) return "no credit on the account";
+  if (status === 403) return "access refused";
+  if (status === 404) return "model not found";
+  if (status === 413) return "request too large";
+  if (status === 429) return "rate limited";
+  if (status >= 500) return "provider error";
+  return `error ${status}`;
+}
+
+function summarise(attempts: ProviderAttempt[]): string {
+  const last = new Map<string, ProviderAttempt>();
+  for (const a of attempts) last.set(a.name, a);
+  return [...last.values()]
+    .map((a) => (a.outcome === "answered" ? `${a.name} answered` : `${a.name}: ${a.note ?? a.outcome}`))
+    .join("; ");
 }
 
 async function callModel(provider: Provider, model: string, text: string, existing: Item[], signal?: AbortSignal): Promise<AiResult> {
   const key = process.env[provider.keyEnv];
-  if (!key) return { ok: false, items: [], dropped: 0, reason: "no-key" };
+  const attempt = (outcome: ProviderAttempt["outcome"], note?: string): ProviderAttempt => ({ name: provider.name, model, outcome, note });
+  if (!key) return { ok: false, items: [], dropped: 0, reason: "no-key", attempts: [attempt("no-key", "no key set")] };
   try {
     const res = await fetch(provider.endpoint, {
       method: "POST",
@@ -71,8 +106,10 @@ async function callModel(provider: Provider, model: string, text: string, existi
       }),
     });
     if (!res.ok) {
-      if (res.status === 401 || res.status === 402 || res.status === 403) dead.add(provider.name);
-      return { ok: false, items: [], dropped: 0, reason: `http-${res.status}` };
+      const note = statusNote(res.status);
+      const refused = res.status === 401 || res.status === 402 || res.status === 403 || res.status === 404;
+      if (refused) dead.add(provider.name);
+      return { ok: false, items: [], dropped: 0, reason: `http-${res.status}`, attempts: [attempt(refused ? "refused" : "error", note)] };
     }
     const data = await res.json();
     const content: string = data?.choices?.[0]?.message?.content ?? "";
@@ -80,31 +117,45 @@ async function callModel(provider: Provider, model: string, text: string, existi
     try {
       parsed = JSON.parse(content);
     } catch {
-      return { ok: false, items: [], dropped: 0, reason: "bad-json" };
+      return { ok: false, items: [], dropped: 0, reason: "bad-json", attempts: [attempt("bad-json", "answer was not JSON")] };
     }
     const raw = Array.isArray(parsed.items) ? parsed.items : [];
     const { items, dropped } = verifyAiItems(text, raw, existing);
-    return { ok: true, items, dropped };
+    return { ok: true, items, dropped, provider: provider.name, attempts: [attempt("answered")] };
   } catch (e) {
     const aborted = e instanceof Error && e.name === "AbortError";
-    return { ok: false, items: [], dropped: 0, reason: aborted ? "timeout" : "network" };
+    return { ok: false, items: [], dropped: 0, reason: aborted ? "timeout" : "network", attempts: [attempt(aborted ? "timeout" : "error", aborted ? "took too long" : "could not be reached")] };
   }
 }
 
 /** Tries each provider and model in turn and returns the first usable answer. */
 export async function aiReview(text: string, existing: Item[], signal?: AbortSignal): Promise<AiResult> {
+  const attempts: ProviderAttempt[] = [];
   let last: AiResult = { ok: false, items: [], dropped: 0, reason: "no-model" };
   let anyKey = false;
+  let timedOut = false;
   for (const p of PROVIDERS) {
     if (!process.env[p.keyEnv]) continue;
-    if (dead.has(p.name)) continue;
     anyKey = true;
+    if (dead.has(p.name)) {
+      attempts.push({ name: p.name, outcome: "refused", note: "skipped, it refused this instance" });
+      continue;
+    }
     for (const m of p.models) {
       if (dead.has(p.name)) break;
       last = await callModel(p, m, text, existing, signal);
-      if (last.ok || last.reason === "timeout") return last;
+      attempts.push(...(last.attempts ?? []));
+      if (last.ok) return { ...last, detail: summarise(attempts), attempts };
+      if (last.reason === "timeout") {
+        timedOut = true;
+        break;
+      }
     }
+    if (timedOut) break;
   }
-  if (!anyKey) return { ok: false, items: [], dropped: 0, reason: "no-key" };
-  return last;
+  if (!anyKey) return { ok: false, items: [], dropped: 0, reason: "no-key", detail: "no provider key is set", attempts };
+  // Keep the last failure reason so a caller can tell a timeout from a bad answer;
+  // the route turns it into one of its own client-facing codes.
+  const reason = timedOut ? "timeout" : last.reason ?? "provider-error";
+  return { ok: false, items: [], dropped: 0, reason, detail: summarise(attempts), attempts };
 }

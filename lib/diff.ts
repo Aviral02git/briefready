@@ -211,3 +211,19 @@ export function carryForward(prev: Item[], next: Item[], nextText: string): { it
 export function diffReviews(prev: Item[], next: Item[]): ReviewDiff {
   return carryForward(prev, next, "").diff;
 }
+
+/**
+ * True when the newer text is the same request again: a client replied, or the
+ * user added to what they had. A request about a different project is a new
+ * brief, so no re-review diff is shown for it.
+ */
+export function sameRequestThread(earlier: string, next: string): boolean {
+  const words = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9]+/g) ?? []);
+  const before = words(earlier);
+  const after = words(next);
+  if (before.size < 5) return false;
+  let shared = 0;
+  for (const w of before) if (after.has(w)) shared += 1;
+  const need = Math.min(6, before.size);
+  return shared >= need && shared / before.size >= 0.7;
+}
