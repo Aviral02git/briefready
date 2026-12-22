@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 export async function copyText(text: string): Promise<boolean> {
   try {
@@ -50,24 +50,30 @@ export function AutoTextarea({
   onChange,
   className = "",
   minRows = 2,
+  maxHeight = 420,
   ...rest
 }: Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> & {
   value: string;
   onChange: (v: string) => void;
   minRows?: number;
+  maxHeight?: number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const fit = () => {
+  // Grow with the text up to a limit, then scroll inside the box: a long paste
+  // should not push the rest of the page thousands of pixels down.
+  const fit = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + 2}px`;
-  };
-  useLayoutEffect(fit, [value]);
+    const needed = el.scrollHeight + 2;
+    el.style.height = `${Math.min(needed, maxHeight)}px`;
+    el.style.overflowY = needed > maxHeight ? "auto" : "hidden";
+  }, [maxHeight]);
+  useLayoutEffect(fit, [fit, value]);
   useEffect(() => {
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [fit]);
   return (
     <textarea
       ref={ref}

@@ -5,7 +5,7 @@ import { analyze } from "@/lib/analyze";
 import { askQuestions, applyAnswers, buildAskLink, decodeAnswers, type AskPayload } from "@/lib/answers";
 import { applyConflicts, findConflicts, openConflicts, type Conflict } from "@/lib/conflicts";
 import { briefMarkdown, checklistText, deriveOutputs, fullMarkdown, questionsMessage } from "@/lib/derive";
-import { carryForward, type ReviewDiff } from "@/lib/diff";
+import { carryForward, sameRequestThread, type ReviewDiff } from "@/lib/diff";
 import { MAX_INPUT_CHARS, extractFile } from "@/lib/extract";
 import { EXAMPLES } from "@/lib/examples";
 import { deleteBrief, listBriefs, newId, saveBrief, titleOf, type BriefRecord, type ThreadSnapshot } from "@/lib/history";
@@ -14,6 +14,7 @@ import { coverage, readiness } from "@/lib/score";
 import { attributeItems, parseThread } from "@/lib/thread";
 import type { Item, Outputs } from "@/lib/types";
 import { AnswerPanel } from "./AnswerPanel";
+import { CallPanel } from "./CallPanel";
 import { DiffPanel } from "./DiffPanel";
 import { BriefEditor, ChecklistEditor, QuestionEditor } from "./Editors";
 import { Highlighted } from "./Highlighted";
@@ -22,11 +23,27 @@ import { Logo } from "./Logo";
 import { ReviewColumns } from "./ReviewColumns";
 import { ThreadPanel } from "./ThreadPanel";
 import { AutoTextarea, Button, Section, copyText, download } from "./ui";
+import { APP_VERSION, LATEST_CHANGE } from "@/lib/version";
 
 const KEY = "briefready:v1";
 
 type AiState = "idle" | "running" | "done" | "off" | "failed";
 type Mode = "single" | "thread";
+
+/** What to tell the user when the model pass could not add anything. */
+function aiFailureNote(data: { reason?: string | null; detail?: string | null }): string {
+  if (data.reason === "rate-limited") {
+    return "Too many reviews in a minute. Wait about a minute, then try the AI pass again. The built-in review below is complete.";
+  }
+  if (data.reason === "no-key") {
+    return "The AI pass is not set up on this server, so this review uses the built-in rules only.";
+  }
+  if (data.reason === "timeout") {
+    return "The AI pass took too long and was stopped, so this review uses the built-in rules only.";
+  }
+  const detail = (data.detail ?? "").trim();
+  return `The AI pass could not reach a model provider${detail ? ` (${detail})` : ""}. The built-in review below is complete.`;
+}
 
 interface Saved {
   text: string;
@@ -66,6 +83,10 @@ export default function BriefReadyApp() {
   const [reading, setReading] = useState(false);
   const [fileNote, setFileNote] = useState("");
   const [fileError, setFileError] = useState("");
+  const [cutNote, setCutNote] = useState("");
+  const [callNote, setCallNote] = useState("");
+  /** The text the AI pass reads: the thread with its header lines blanked out. */
+  const analysisRef = useRef("");
 
   const [thread, setThread] = useState<ThreadSnapshot | null>(null);
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
@@ -133,26 +154,95 @@ export default function BriefReadyApp() {
     setStale(false);
   }, []);
 
+  /** Merge a model answer into the current review, keeping edits made meanwhile. */
+  const applyAi = useCallback(
+    (extra: Item[], req: string, snapshot: ThreadSnapshot | null, found: Conflict[], dropped: number, provider: string | null) => {
+      let merged = mergeAiItems(itemsRef.current, extra.map((e, k) => ({ ...e, id: `a${k + 1}` })));
+      if (snapshot) merged = attributeItems(merged, snapshot.messages);
+      if (found.length) merged = applyConflicts(merged, found);
+      setItems(merged);
+      setAi("done");
+      setAiNote(
+        `AI pass added ${extra.length} point${extra.length === 1 ? "" : "s"}${provider ? ` (${provider})` : ""}. Each one with a quote was checked against your text${
+          dropped ? `; ${dropped} unverifiable suggestion${dropped === 1 ? "" : "s"} dropped` : ""
+        }.`,
+      );
+      // Rebuild outputs unless the user has already started editing them.
+      setDirty((d) => {
+        if (d) setStale(true);
+        else setOutputs(deriveOutputs(req, merged));
+        return d;
+      });
+      const current = recordRef.current;
+      if (current) persist({ ...current, items: merged, outputs: dirty ? current.outputs : deriveOutputs(req, merged), readiness: readiness(merged).percent });
+    },
+    [dirty, persist],
+  );
+
+  /** The model pass on its own, so it can be retried without losing the review. */
+  const runAiPass = useCallback(
+    async (req: string, snapshot: ThreadSnapshot | null, found: Conflict[]) => {
+      const id = ++runId.current;
+      setAi("running");
+      setAiNote("");
+      try {
+        const ctrl = new AbortController();
+        const t = window.setTimeout(() => ctrl.abort(), 15000);
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: req }),
+          signal: ctrl.signal,
+        });
+        window.clearTimeout(t);
+        const data = await res.json();
+        if (id !== runId.current) return;
+        if (!res.ok || !data.ai) {
+          setAi("failed");
+          setAiNote(aiFailureNote(data));
+          return;
+        }
+        const extra: Item[] = data.items ?? [];
+        if (extra.length === 0) {
+          setAi("done");
+          setAiNote(
+            data.dropped
+              ? `AI pass found nothing new it could back with a quote (${data.dropped} unverified suggestion${data.dropped === 1 ? "" : "s"} dropped).`
+              : "AI pass found nothing to add.",
+          );
+          return;
+        }
+        applyAi(extra, req, snapshot, found, data.dropped ?? 0, data.provider ?? null);
+      } catch {
+        if (id !== runId.current) return;
+        setAi("failed");
+        setAiNote("The AI pass did not answer in time. The built-in review below is complete, and you can try the AI pass again.");
+      }
+    },
+    [applyAi],
+  );
+
   const run = useCallback(
     async (input: string, opts: { mode?: Mode; from?: string } = {}) => {
       const req = input.trim();
       if (!req) return;
       const useMode = opts.mode ?? mode;
-      const id = ++runId.current;
 
       // Thread mode: split the conversation, then attribute every point to its message.
       const parsed = useMode === "thread" ? parseThread(req) : null;
       const analysisText = parsed ? parsed.masked : req;
+      analysisRef.current = analysisText;
       let base = analyze(analysisText);
       const threaded = !!parsed && parsed.isThread && parsed.messages.length > 1;
       if (parsed && threaded) base = attributeItems(base, parsed.messages);
       const found = parsed ? findConflicts(parsed.messages) : [];
       if (found.length) base = applyConflicts(base, found);
 
-      // Re-review: compare with the review this brief was reopened from.
+      // Re-review: compare with the review this brief was reopened from, but only
+      // when the new text is still the same request. A different project is a new brief.
       const prev = recordRef.current;
       let nextDiff: ReviewDiff | null = null;
-      if (prev && prev.items.length && prev.text.trim() !== req) {
+      if (prev && prev.items.length && prev.text.trim() !== req && sameRequestThread(prev.text, req)) {
         const carried = carryForward(prev.items, base, req);
         base = carried.items;
         nextDiff = carried.diff;
@@ -197,55 +287,9 @@ export default function BriefReadyApp() {
         setAi("off");
         return;
       }
-      setAi("running");
-      try {
-        const ctrl = new AbortController();
-        const t = window.setTimeout(() => ctrl.abort(), 15000);
-        const res = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ text: analysisText }),
-          signal: ctrl.signal,
-        });
-        window.clearTimeout(t);
-        const data = await res.json();
-        if (id !== runId.current) return;
-        if (!res.ok || !data.ai) {
-          setAi("failed");
-          setAiNote(
-            data.reason === "no-key"
-              ? "AI pass is not configured on this server. The rule-based review above is complete."
-              : "AI pass was unavailable, so this review uses the built-in rules only.",
-          );
-          return;
-        }
-        const extra: Item[] = data.items ?? [];
-        setAi("done");
-        if (extra.length === 0) {
-          setAiNote(data.dropped ? `AI pass found nothing new it could back with a quote (${data.dropped} unverified suggestion(s) dropped).` : "AI pass found nothing to add.");
-          return;
-        }
-        // Merge into the CURRENT items so edits or deletions made while the AI call was in flight are kept.
-        let merged = mergeAiItems(itemsRef.current, extra.map((e, k) => ({ ...e, id: `a${k + 1}` })));
-        if (parsed && threaded) merged = attributeItems(merged, parsed.messages);
-        if (found.length) merged = applyConflicts(merged, found);
-        setItems(merged);
-        setAiNote(`AI pass added ${extra.length} point(s). Each one with a quote was checked against your text${data.dropped ? `; ${data.dropped} unverifiable suggestion(s) were dropped` : ""}.`);
-        // Rebuild outputs unless the user has already started editing them.
-        setDirty((d) => {
-          if (d) setStale(true);
-          else setOutputs(deriveOutputs(req, merged));
-          return d;
-        });
-        const current = recordRef.current;
-        if (current) persist({ ...current, items: merged, outputs: dirty ? current.outputs : deriveOutputs(req, merged), readiness: readiness(merged).percent });
-      } catch {
-        if (id !== runId.current) return;
-        setAi("failed");
-        setAiNote("AI pass timed out, so this review uses the built-in rules only.");
-      }
+      await runAiPass(analysisText, snapshot, found);
     },
-    [dirty, mode, persist, useAi],
+    [mode, persist, runAiPass, useAi],
   );
 
   const remove = (id: string) => {
@@ -400,6 +444,7 @@ export default function BriefReadyApp() {
     setAiNote("");
     setFileNote("");
     setFileError("");
+    setCallNote("");
     setAnswerLink("");
     setAnswerNote("");
     setAnswerError("");
@@ -465,7 +510,14 @@ export default function BriefReadyApp() {
           <AutoTextarea
             id="request"
             value={text}
-            onChange={(v) => setText(v.slice(0, MAX_INPUT_CHARS))}
+            onChange={(v) => {
+              if (v.length > MAX_INPUT_CHARS) {
+                setCutNote(`Your text was longer than ${MAX_INPUT_CHARS.toLocaleString()} characters, so only the first ${MAX_INPUT_CHARS.toLocaleString()} were kept.`);
+              } else if (cutNote) {
+                setCutNote("");
+              }
+              setText(v.slice(0, MAX_INPUT_CHARS));
+            }}
             minRows={5}
             placeholder={mode === "thread" ? "Priya: Hi, we need a bakery website.\nPriya: Budget is Rs 40,000.\nPriya: Actually, 25,000 is our limit." : "Example: Build a modern website quickly"}
             className="min-h-32 text-[15px]"
@@ -474,8 +526,8 @@ export default function BriefReadyApp() {
             }}
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={() => run(text)} disabled={!text.trim()}>
-              Review request
+            <Button variant="primary" onClick={() => run(text)} disabled={!text.trim() || ai === "running"}>
+              {ai === "running" ? "Reviewing..." : "Review request"}
             </Button>
             <Button onClick={reset} disabled={!text && !hasResult}>
               Clear
@@ -494,11 +546,13 @@ export default function BriefReadyApp() {
           </div>
           {useAi && (
             <p className="mt-2 text-xs text-slate-500">
-              The AI pass sends the request text, including text extracted from an attachment, to Groq (Mistral as the second provider) for this one review. Turn it off for a rules-only review. Your draft stays in this browser.
+              The AI pass sends the request text, including text extracted from an attachment, to Groq for this one review, with a second model provider as backup if Groq cannot answer. Turn it off for a rules-only review. Your draft stays in this browser.
             </p>
           )}
+          {cutNote && <p className="mt-3 text-sm font-medium text-amber-300">{cutNote}</p>}
           {fileError && <p className="mt-3 text-sm font-semibold text-red-800">{fileError}</p>}
           {fileNote && <p className="mt-3 text-sm font-medium text-slate-600">{fileNote}</p>}
+          {callNote && <p className="mt-3 text-sm font-medium text-slate-600">{callNote}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-slate-500">Try an example</span>
             {EXAMPLES.map((ex) => (
@@ -506,6 +560,11 @@ export default function BriefReadyApp() {
                 key={ex.id}
                 type="button"
                 onClick={() => {
+                  // An example is a new brief, not a re-review of whatever was open.
+                  recordRef.current = null;
+                  setRecordId(null);
+                  setDiff(null);
+                  setDiffAgainst("");
                   setText(ex.text);
                   setMode(ex.mode ?? "single");
                   run(ex.text, { mode: ex.mode ?? "single" });
@@ -516,6 +575,22 @@ export default function BriefReadyApp() {
               </button>
             ))}
           </div>
+          <CallPanel
+            onDone={(transcript, note) => {
+              // A call is a fresh request: its transcript replaces whatever was in the box.
+              recordRef.current = null;
+              setRecordId(null);
+              setDiff(null);
+              setDiffAgainst("");
+              setCallNote(note);
+              setFileError("");
+              setFileNote("");
+              setCutNote("");
+              setText(transcript);
+              setMode("single");
+              run(transcript, { mode: "single" });
+            }}
+          />
         </Section>
       </div>
       </div>
@@ -582,11 +657,22 @@ export default function BriefReadyApp() {
                 </div>
                 <Highlighted text={analyzed} items={items} activeId={active} onPick={pick} />
               </div>
-              <p className="mb-3 text-xs text-slate-600" role="status">
-                {ai === "running" && "AI reading pass running. The built-in review is already shown and stays valid."}
-                {ai === "off" && "AI pass is off. Built-in rules only."}
-                {(ai === "done" || ai === "failed") && aiNote}
-              </p>
+              <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                <span role="status">
+                  {ai === "running" && "AI reading pass running. The built-in review is already shown and stays valid."}
+                  {ai === "off" && "AI pass is off. Built-in rules only."}
+                  {(ai === "done" || ai === "failed") && aiNote}
+                </span>
+                {ai === "failed" && analyzed && (
+                  <button
+                    type="button"
+                    onClick={() => runAiPass(analysisRef.current, thread, conflicts)}
+                    className="rounded-full border border-orange-600/40 bg-orange-600/[0.06] px-3 py-1.5 text-xs font-semibold text-orange-700 transition hover:bg-orange-600/15"
+                  >
+                    Try the AI pass again
+                  </button>
+                )}
+              </div>
               <ReviewColumns items={items} activeId={active} onPick={pick} onRemove={remove} />
               {stale && (
                 <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg bg-amber-400/10 p-3 text-sm text-amber-300 ring-1 ring-amber-400/30">
@@ -671,7 +757,12 @@ export default function BriefReadyApp() {
         <div className="mx-auto max-w-6xl px-5 py-6 text-xs leading-relaxed text-slate-500">
           Your request, the thread you paste, the saved briefs and the client&apos;s answers stay in this browser (local storage). Nothing is saved on the server. Attached files are
           read in your browser and are never uploaded. If the AI pass is on, only the text in the request box (including text extracted from an attached file) is sent to the
-          review API and to Groq, with Mistral as the second provider if Groq fails, for that one request. The model can only add a point if it quotes your text exactly.
+          review API and to Groq, with a second model provider as backup if Groq cannot answer, for that one request. The model can only add a point if it quotes your text exactly.
+        </div>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 gap-y-1 px-5 pb-6 text-xs text-slate-500">
+          <span className="font-mono">v{APP_VERSION}</span>
+          <span aria-hidden>·</span>
+          <span>New in this version: {LATEST_CHANGE.charAt(0).toLowerCase() + LATEST_CHANGE.slice(1)}</span>
         </div>
       </footer>
 
