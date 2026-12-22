@@ -15,7 +15,21 @@ function limited(ip: string): boolean {
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
   recent.push(now);
   hits.set(ip, recent);
+  // Keep the map from growing for the life of a long-running instance.
+  if (hits.size > 2_000) {
+    for (const [key, times] of hits) {
+      if (!times.some((t) => now - t < 60_000)) hits.delete(key);
+    }
+  }
   return recent.length > 12;
+}
+
+/** The client only needs to know which kind of failure it was, not the raw status. */
+function clientReason(reason: string | undefined): string {
+  if (!reason) return "provider-error";
+  if (reason === "no-key") return "no-key";
+  if (reason === "timeout") return "timeout";
+  return "provider-error";
 }
 
 export async function POST(req: Request) {
@@ -33,7 +47,7 @@ export async function POST(req: Request) {
   }
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (limited(ip)) {
-    return NextResponse.json({ ai: false, reason: "rate-limited", items: [] });
+    return NextResponse.json({ ai: false, reason: "rate-limited", retryAfterSeconds: 60, items: [] });
   }
   // The rule engine result is the base. The model only adds items that carry a verified quote.
   const base = analyze(text);
@@ -42,7 +56,16 @@ export async function POST(req: Request) {
   const result = await aiReview(text, base, ctrl.signal);
   clearTimeout(timer);
   return NextResponse.json(
-    { ai: result.ok, reason: result.reason ?? null, dropped: result.dropped, items: result.items },
+    {
+      ai: result.ok,
+      reason: result.ok ? null : clientReason(result.reason),
+      // Naming what each provider did lets the app say why the pass did not run
+      // instead of a bare "unavailable".
+      detail: result.ok ? null : result.detail ?? null,
+      provider: result.provider ?? null,
+      dropped: result.dropped,
+      items: result.items,
+    },
     { headers: { "cache-control": "no-store" } },
   );
 }
